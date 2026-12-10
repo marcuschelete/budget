@@ -1,0 +1,2043 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LEDGER // BWP & USD Finance</title>
+
+  <!-- PWA & Mobile Standalone Meta Tags -->
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Ledger" />
+  <meta name="description" content="Minimalist BWP & USD Personal Finance, Trading & Budget Tracker" />
+
+  <!-- Inline SVG App Icon for iOS & Android Home Screen -->
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23000000'/%3E%3Crect x='24' y='24' width='464' height='464' rx='96' fill='none' stroke='%23262626' stroke-width='12'/%3E%3Cpath d='M160 150v212h192' fill='none' stroke='%23FFFFFF' stroke-width='36' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='352' cy='160' r='22' fill='%2310B981'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23000000'/%3E%3Cpath d='M160 150v212h192' fill='none' stroke='%23FFFFFF' stroke-width='42' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='352' cy='160' r='26' fill='%2310B981'/%3E%3C/svg%3E" />
+
+  <!-- Inline Web App Manifest via Data URI -->
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Ledger%20%E2%80%94%20BWP%20%26%20USD%20Finance%22%2C%22short_name%22%3A%22Ledger%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23000000%22%2C%22theme_color%22%3A%22%23000000%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%2520viewBox%3D%270%25200%2520512%2520512%27%253E%253Crect%2520width%3D%27512%27%2520height%3D%27512%27%2520rx%3D%27112%27%2520fill%3D%27%2523000000%27%2F%253E%253Cpath%2520d%3D%27M160%2520150v212h192%27%2520fill%3D%27none%27%2520stroke%3D%27%2523FFFFFF%27%2520stroke-width%3D%2742%27%2520stroke-linecap%3D%27round%27%2520stroke-linejoin%3D%27round%27%2F%253E%253Ccircle%2520cx%3D%27352%27%2520cy%3D%27160%27%2520r%3D%2726%27%2520fill%3D%27%252310B981%27%2F%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D" />
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            void: '#000000',
+            surface: '#0D0D0D',
+            card: '#141414',
+            elevated: '#1C1C1C',
+            border: '#262626',
+            muted: '#888888',
+            profit: '#10B981',
+            loss: '#EF4444',
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    html, body {
+      background-color: #000000;
+      color: #FFFFFF;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      overscroll-behavior-y: none;
+    }
+    /* Custom minimalist scrollbars */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #000000;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #262626;
+      border-radius: 9999px;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Smooth view transitions */
+    .tab-pane {
+      animation: fadeSlide 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Custom select styling for dark mode */
+    select {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23888888'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.75rem center;
+      background-size: 1rem;
+    }
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(1);
+      opacity: 0.6;
+    }
+    .safe-pb {
+      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    }
+    .safe-nav-pb {
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+  </style>
+</head>
+<body class="bg-void text-white min-h-screen selection:bg-white selection:text-black">
+
+  <!-- Toast Notification Banner (Replaces alert) -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-3">
+    <div class="bg-elevated border border-border px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2.5 text-xs font-medium">
+      <span id="toastDot" class="w-2 h-2 rounded-full bg-profit"></span>
+      <span id="toastMsg">Saved</span>
+    </div>
+  </div>
+
+  <!-- ONBOARDING MODAL (First-Time Launch) -->
+  <div id="onboardingModal" class="fixed inset-0 z-50 bg-void/95 backdrop-blur-md hidden overflow-y-auto">
+    <div class="min-h-screen max-w-lg mx-auto px-5 py-8 flex flex-col justify-between">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-card border border-border text-[11px] font-mono text-muted mb-4">
+          <span class="w-1.5 h-1.5 rounded-full bg-profit"></span> INITIAL SETUP
+        </div>
+        <h1 class="text-2xl font-bold tracking-tight mb-2">Start Fresh from Today</h1>
+        <p class="text-sm text-muted leading-relaxed mb-6">
+          Enter your current balances across your Botswana (BWP) and USD accounts. You can add credit cards or edit FX rates anytime.
+        </p>
+
+        <!-- FX Rate Setup -->
+        <div class="bg-card border border-border rounded-2xl p-4 mb-5 flex items-center justify-between">
+          <div>
+            <div class="text-xs font-medium text-white">USD → BWP Exchange Rate</div>
+            <div class="text-[11px] text-muted">Used to unify net worth & analytics</div>
+          </div>
+          <div class="flex items-center gap-1.5 bg-surface border border-border rounded-xl px-3 py-1.5">
+            <span class="text-xs font-mono text-muted">1$ =</span>
+            <input id="obFxRate" type="number" step="0.01" value="14.26" class="w-16 bg-transparent text-right font-mono text-sm font-semibold text-white focus:outline-none" />
+            <span class="text-xs font-mono text-muted">P</span>
+          </div>
+        </div>
+
+        <!-- BWP Accounts -->
+        <div class="mb-5">
+          <div class="text-[11px] font-mono uppercase tracking-wider text-muted mb-2.5 px-1">Botswana Pula (BWP) Accounts</div>
+          <div class="space-y-2.5" id="obBwpList"></div>
+        </div>
+
+        <!-- USD Accounts -->
+        <div class="mb-6">
+          <div class="text-[11px] font-mono uppercase tracking-wider text-muted mb-2.5 px-1">US Dollar (USD) Accounts</div>
+          <div class="space-y-2.5" id="obUsdList"></div>
+        </div>
+      </div>
+
+      <button onclick="completeOnboarding()" class="w-full py-3.5 rounded-2xl bg-white text-black font-semibold text-sm tracking-tight hover:bg-neutral-200 active:scale-[0.99] transition">
+        Launch Ledger →
+      </button>
+    </div>
+  </div>
+
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-30 bg-void/85 backdrop-blur-md border-b border-border">
+    <div class="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-7 h-7 rounded-lg bg-card border border-border flex items-center justify-center">
+          <span class="font-mono font-bold text-xs tracking-tighter">L<span class="text-profit">.</span></span>
+        </div>
+        <div>
+          <span class="font-semibold text-sm tracking-tight">LEDGER</span>
+          <span id="headerDate" class="text-[11px] font-mono text-muted ml-2"></span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- FX Rate Pill -->
+        <button onclick="openFxModal()" class="px-2.5 py-1.5 rounded-xl bg-card border border-border hover:border-neutral-600 transition flex items-center gap-1.5 text-[11px] font-mono">
+          <span class="text-muted">1$</span>
+          <span id="headerFxDisplay" class="text-white font-medium">14.26P</span>
+        </button>
+
+        <!-- Base Currency Switcher -->
+        <div class="bg-card border border-border rounded-xl p-0.5 flex items-center text-[11px] font-mono">
+          <button id="btnBaseBWP" onclick="setBaseCurrency('BWP')" class="px-2.5 py-1 rounded-lg transition font-semibold bg-white text-black">BWP</button>
+          <button id="btnBaseUSD" onclick="setBaseCurrency('USD')" class="px-2.5 py-1 rounded-lg transition text-muted hover:text-white">USD</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="max-w-3xl mx-auto px-4 pt-5 safe-pb">
+
+    <!-- ==================== TAB 1: OVERVIEW ==================== -->
+    <section id="tab-overview" class="tab-pane space-y-5">
+
+      <!-- Total Net Worth Hero Card -->
+      <div class="bg-card border border-border rounded-3xl p-5 relative overflow-hidden">
+        <div class="flex items-start justify-between mb-3">
+          <div>
+            <div class="text-xs text-muted font-medium flex items-center gap-1.5">
+              <span>Unified Net Worth</span>
+              <span id="nwCurrencyBadge" class="px-1.5 py-0.5 rounded bg-elevated text-[10px] font-mono text-neutral-300">BWP</span>
+            </div>
+            <div id="totalNetWorth" class="text-3xl sm:text-4xl font-mono font-bold tracking-tight mt-1">P 0.00</div>
+            <div id="secondaryNetWorth" class="text-xs font-mono text-muted mt-1">≈ $ 0.00 USD</div>
+          </div>
+
+          <button onclick="openAddAccountModal()" class="px-3 py-1.5 rounded-xl bg-elevated border border-border hover:border-neutral-600 text-xs font-medium text-white transition flex items-center gap-1">
+            <span>+ Card / Acct</span>
+          </button>
+        </div>
+
+        <!-- Mini Trading & Cashflow Summary Strip -->
+        <div class="grid grid-cols-3 gap-2 pt-3 border-t border-border/80">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-muted font-mono">Total Income</div>
+            <div id="statTotalIncome" class="text-xs sm:text-sm font-mono font-semibold text-profit mt-0.5">+0.00</div>
+          </div>
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-muted font-mono">Total Spent</div>
+            <div id="statTotalExpense" class="text-xs sm:text-sm font-mono font-semibold text-loss mt-0.5">-0.00</div>
+          </div>
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-muted font-mono">Trading Net</div>
+            <div id="statTradingNet" class="text-xs sm:text-sm font-mono font-semibold text-white mt-0.5">0.00</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Accounts & Cards Strip -->
+      <div>
+        <div class="flex items-center justify-between mb-2.5 px-1">
+          <h2 class="text-xs font-mono uppercase tracking-wider text-muted">Accounts & Cards</h2>
+          <span class="text-[11px] text-muted">Tap card to transfer / adjust</span>
+        </div>
+        <div id="accountsGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+      </div>
+
+      <!-- Line Chart: Income & Profit vs Expenses -->
+      <div class="bg-card border border-border rounded-3xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-sm font-semibold tracking-tight">Cashflow & Profit Trajectory</h3>
+            <p class="text-[11px] text-muted">Income & Trading Profit vs. Expenses (<span id="lineChartUnit">BWP</span>)</p>
+          </div>
+          <div class="bg-surface border border-border rounded-xl p-0.5 flex text-[11px] font-mono">
+            <button id="btnLineDaily" onclick="setLineMode('daily')" class="px-2.5 py-1 rounded-lg bg-white text-black font-semibold transition">Daily</button>
+            <button id="btnLineMonthly" onclick="setLineMode('monthly')" class="px-2.5 py-1 rounded-lg text-muted hover:text-white transition">Monthly</button>
+          </div>
+        </div>
+        <div class="relative h-56 w-full">
+          <canvas id="cashflowLineChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Pie Charts Grid: Overall Spending + Category Drill-Down -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Overall Category Spending -->
+        <div class="bg-card border border-border rounded-3xl p-4 sm:p-5 flex flex-col justify-between">
+          <div class="mb-3">
+            <h3 class="text-sm font-semibold tracking-tight">Overall Spending Breakdown</h3>
+            <p class="text-[11px] text-muted">Expenses across all categories</p>
+          </div>
+          <div class="relative h-52 w-full flex items-center justify-center">
+            <canvas id="overallPieChart"></canvas>
+            <div id="overallPieEmpty" class="hidden text-xs text-muted font-mono text-center">No expenses logged yet</div>
+          </div>
+          <div id="overallLegend" class="mt-3 space-y-1.5 max-h-36 overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- Subcategory Drill-Down Pie Chart -->
+        <div class="bg-card border border-border rounded-3xl p-4 sm:p-5 flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-semibold tracking-tight">Category Drill-Down</h3>
+              <p class="text-[11px] text-muted">Inspect subcategory split</p>
+            </div>
+            <select id="drilldownCategorySelect" onchange="renderCharts()" class="bg-surface border border-border rounded-xl px-3 py-1.5 pr-8 text-xs font-medium text-white focus:outline-none focus:border-neutral-500">
+            </select>
+          </div>
+          <div class="relative h-52 w-full flex items-center justify-center">
+            <canvas id="drilldownPieChart"></canvas>
+            <div id="drilldownPieEmpty" class="hidden text-xs text-muted font-mono text-center">No entries in this category</div>
+          </div>
+          <div id="drilldownLegend" class="mt-3 space-y-1.5 max-h-36 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <!-- Trading & Prop Firm Performance Card -->
+      <div class="bg-card border border-border rounded-3xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-sm font-semibold tracking-tight">Trading & Prop Firm Ledger</h3>
+            <p class="text-[11px] text-muted">Challenges, Cloud EA vs. Payouts & Exness Profits</p>
+          </div>
+          <span id="tradingRoiBadge" class="px-2.5 py-1 rounded-full text-[11px] font-mono bg-elevated border border-border">NET: $0.00</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5 text-center">
+          <div class="bg-surface border border-border rounded-2xl p-3">
+            <div class="text-[10px] font-mono text-muted uppercase">Fees & EA Spent</div>
+            <div id="tradeSpentVal" class="text-sm font-mono font-semibold text-loss mt-1">$0.00</div>
+          </div>
+          <div class="bg-surface border border-border rounded-2xl p-3">
+            <div class="text-[10px] font-mono text-muted uppercase">Payouts & Profit</div>
+            <div id="tradeProfitVal" class="text-sm font-mono font-semibold text-profit mt-1">$0.00</div>
+          </div>
+          <div class="bg-surface border border-border rounded-2xl p-3">
+            <div class="text-[10px] font-mono text-muted uppercase">Exness Balance</div>
+            <div id="exnessBalVal" class="text-sm font-mono font-semibold text-white mt-1">$0.00</div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== TAB 2: DEBT, LENDING & MOTSHELO ==================== -->
+    <section id="tab-debts" class="tab-pane hidden space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold tracking-tight">Debts, Lending & Motshelo</h2>
+          <p class="text-xs text-muted">Track money owed to you, loans, and rotational pools</p>
+        </div>
+        <button onclick="openDebtModal()" class="px-3.5 py-2 rounded-xl bg-white text-black font-semibold text-xs hover:bg-neutral-200 transition">
+          + New Entry
+        </button>
+      </div>
+
+      <!-- Summary Counters -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="bg-card border border-border rounded-2xl p-3.5">
+          <div class="text-[10px] font-mono uppercase text-muted">Lent Out (Owed)</div>
+          <div id="summaryLentOut" class="text-sm sm:text-base font-mono font-bold text-profit mt-1">P 0.00</div>
+        </div>
+        <div class="bg-card border border-border rounded-2xl p-3.5">
+          <div class="text-[10px] font-mono uppercase text-muted">Borrowed (I Owe)</div>
+          <div id="summaryBorrowed" class="text-sm sm:text-base font-mono font-bold text-loss mt-1">P 0.00</div>
+        </div>
+        <div class="bg-card border border-border rounded-2xl p-3.5">
+          <div class="text-[10px] font-mono uppercase text-muted">Motshelo Pool</div>
+          <div id="summaryMotshelo" class="text-sm sm:text-base font-mono font-bold text-white mt-1">P 0.00</div>
+        </div>
+      </div>
+
+      <!-- Motshelo / Motsepe Pool Section -->
+      <div class="bg-card border border-border rounded-3xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-sm font-semibold">Motshelo / Motsepe Rotational Pool</h3>
+            <p class="text-[11px] text-muted">Log contributions paid in & payouts received</p>
+          </div>
+          <button onclick="openDebtModal('motshelo')" class="px-2.5 py-1 rounded-xl bg-elevated border border-border text-xs font-medium hover:border-neutral-500 transition">
+            + Motshelo
+          </button>
+        </div>
+        <div id="motsheloList" class="space-y-2"></div>
+      </div>
+
+      <!-- Money Lent Out -->
+      <div class="bg-card border border-border rounded-3xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-semibold">Money Lent Out (People Owe Me)</h3>
+          <button onclick="openDebtModal('lent')" class="text-xs font-mono text-profit hover:underline">+ Add</button>
+        </div>
+        <div id="lentList" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Money Borrowed -->
+      <div class="bg-card border border-border rounded-3xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-semibold">Money Borrowed (I Owe)</h3>
+          <button onclick="openDebtModal('borrowed')" class="text-xs font-mono text-loss hover:underline">+ Add</button>
+        </div>
+        <div id="borrowedList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: RECURRING & SUBSCRIPTIONS ==================== -->
+    <section id="tab-recurring" class="tab-pane hidden space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold tracking-tight">Recurring & Subscriptions</h2>
+          <p class="text-xs text-muted">Automated monthly commitments & one-tap logging</p>
+        </div>
+        <button onclick="openRecurringModal()" class="px-3.5 py-2 rounded-xl bg-white text-black font-semibold text-xs hover:bg-neutral-200 transition">
+          + Subscription
+        </button>
+      </div>
+
+      <!-- Monthly Burn Rate Card -->
+      <div class="bg-card border border-border rounded-3xl p-5 flex items-center justify-between">
+        <div>
+          <div class="text-xs text-muted">Monthly Recurring Burn</div>
+          <div id="recurringBurnBwp" class="text-2xl font-mono font-bold mt-1">P 0.00 / mo</div>
+          <div id="recurringBurnUsd" class="text-xs font-mono text-muted mt-0.5">$ 0.00 USD / mo</div>
+        </div>
+        <div class="w-11 h-11 rounded-2xl bg-elevated border border-border flex items-center justify-center font-mono text-xs text-muted">
+          30D
+        </div>
+      </div>
+
+      <!-- Subscriptions List -->
+      <div id="recurringList" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== TAB 4: LEDGER & EXPORT ==================== -->
+    <section id="tab-ledger" class="tab-pane hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-bold tracking-tight">Transaction Ledger</h2>
+          <p class="text-xs text-muted">Complete history & data portability</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="exportCSV()" class="px-3 py-1.5 rounded-xl bg-card border border-border hover:border-neutral-500 text-xs font-mono transition">CSV</button>
+          <button onclick="exportJSON()" class="px-3 py-1.5 rounded-xl bg-card border border-border hover:border-neutral-500 text-xs font-mono transition">Backup JSON</button>
+          <label class="px-3 py-1.5 rounded-xl bg-card border border-border hover:border-neutral-500 text-xs font-mono transition cursor-pointer">
+            Restore
+            <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <input id="ledgerSearch" oninput="renderLedger()" type="text" placeholder="Search notes, categories..." class="sm:col-span-2 bg-card border border-border rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-muted focus:outline-none focus:border-neutral-500" />
+        <select id="ledgerTypeFilter" onchange="renderLedger()" class="bg-card border border-border rounded-xl px-3 py-2.5 pr-8 text-xs text-white focus:outline-none focus:border-neutral-500">
+          <option value="all">All Types</option>
+          <option value="expense">Expenses</option>
+          <option value="income">Income & Profits</option>
+          <option value="transfer">Transfers</option>
+        </select>
+      </div>
+
+      <!-- Category Quick Filter -->
+      <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1" id="ledgerCategoryPills"></div>
+
+      <!-- Transaction Feed -->
+      <div id="ledgerList" class="space-y-2"></div>
+
+      <!-- Danger Zone / Reset -->
+      <div class="pt-6 border-t border-border flex justify-between items-center text-xs text-muted">
+        <span>Stored locally on this device</span>
+        <button onclick="resetAllData()" class="text-loss hover:underline font-mono">Reset App Data</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BOTTOM NAVIGATION BAR -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-void/90 backdrop-blur-lg border-t border-border safe-nav-pb">
+    <div class="max-w-3xl mx-auto px-2 h-16 flex items-center justify-around">
+      <button onclick="switchTab('overview')" data-tab="overview" class="nav-btn flex flex-col items-center justify-center w-16 py-1 text-white transition">
+        <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        <span class="text-[10px] font-medium">Overview</span>
+      </button>
+
+      <button onclick="switchTab('debts')" data-tab="debts" class="nav-btn flex flex-col items-center justify-center w-16 py-1 text-muted hover:text-white transition">
+        <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+        <span class="text-[10px] font-medium">Debts/Pool</span>
+      </button>
+
+      <!-- Center Quick Log (+) Button -->
+      <button onclick="openTxModal()" class="w-12 h-12 -mt-4 rounded-2xl bg-white text-black shadow-lg shadow-white/10 flex items-center justify-center hover:scale-105 active:scale-95 transition">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+      </button>
+
+      <button onclick="switchTab('recurring')" data-tab="recurring" class="nav-btn flex flex-col items-center justify-center w-16 py-1 text-muted hover:text-white transition">
+        <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        <span class="text-[10px] font-medium">Recurring</span>
+      </button>
+
+      <button onclick="switchTab('ledger')" data-tab="ledger" class="nav-btn flex flex-col items-center justify-center w-16 py-1 text-muted hover:text-white transition">
+        <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+        <span class="text-[10px] font-medium">Ledger</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== MODAL: QUICK LOG TRANSACTION ==================== -->
+  <div id="txModal" class="fixed inset-0 z-50 bg-void/85 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-card border border-border w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold tracking-tight">Log Transaction</h3>
+        <button onclick="closeModal('txModal')" class="w-8 h-8 rounded-full bg-elevated text-muted hover:text-white flex items-center justify-center">✕</button>
+      </div>
+
+      <!-- Transaction Type Switcher -->
+      <div class="grid grid-cols-3 gap-1.5 bg-surface border border-border p-1 rounded-2xl mb-4 text-xs font-semibold">
+        <button type="button" onclick="setTxType('expense')" id="txTypeExpense" class="py-2 rounded-xl bg-loss text-white transition">Expense</button>
+        <button type="button" onclick="setTxType('income')" id="txTypeIncome" class="py-2 rounded-xl text-muted hover:text-white transition">Income / Profit</button>
+        <button type="button" onclick="setTxType('transfer')" id="txTypeTransfer" class="py-2 rounded-xl text-muted hover:text-white transition">Transfer</button>
+      </div>
+
+      <form onsubmit="submitTransaction(event)" class="space-y-3.5">
+        <!-- Amount & Currency Display -->
+        <div class="bg-surface border border-border rounded-2xl p-4">
+          <div class="flex items-center justify-between text-[11px] font-mono text-muted mb-1">
+            <span>AMOUNT</span>
+            <span id="txCurrencyIndicator">CURRENCY: BWP (P)</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="txCurrencySymbol" class="text-2xl font-mono font-bold text-muted">P</span>
+            <input id="txAmount" type="number" step="0.01" min="0.01" required placeholder="0.00" class="w-full bg-transparent text-3xl font-mono font-bold text-white focus:outline-none" />
+          </div>
+          <div id="txConvertedPreview" class="text-[11px] font-mono text-muted mt-1">≈ $ 0.00 USD</div>
+        </div>
+
+        <!-- Account Selection -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label id="txFromAccountLabel" class="block text-[11px] font-mono text-muted mb-1">ACCOUNT</label>
+            <select id="txAccount" onchange="onTxAccountChange()" class="w-full bg-surface border border-border rounded-xl px-3 py-2.5 pr-8 text-xs font-medium text-white focus:outline-none"></select>
+          </div>
+          <div id="txToAccountWrapper" class="hidden">
+            <label class="block text-[11px] font-mono text-muted mb-1">TO ACCOUNT</label>
+            <select id="txToAccount" onchange="onTxAccountChange()" class="w-full bg-surface border border-border rounded-xl px-3 py-2.5 pr-8 text-xs font-medium text-white focus:outline-none"></select>
+          </div>
+        </div>
+
+        <!-- Category & Subcategory (Hidden for Transfer) -->
+        <div id="txCategorySection" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-mono text-muted mb-1">CATEGORY</label>
+              <select id="txCategory" onchange="populateSubcategories()" class="w-full bg-surface border border-border rounded-xl px-3 py-2.5 pr-8 text-xs font-medium text-white focus:outline-none"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-mono text-muted mb-1">SUBCATEGORY</label>
+              <select id="txSubcategory" class="w-full bg-surface border border-border rounded-xl px-3 py-2.5 pr-8 text-xs font-medium text-white focus:outline-none"></select>
+            </div>
+          </div>
+
+          <!-- Add Custom Subcategory Inline -->
+          <div class="flex items-center gap-2">
+            <input id="customSubInput" type="text" placeholder="Need a new subcategory? Type here..." class="flex-1 bg-surface border border-border rounded-xl px-3 py-2 text-xs text-white placeholder-muted focus:outline-none" />
+            <button type="button" onclick="addCustomSubcategory()" class="px-3 py-2 rounded-xl bg-elevated border border-border text-xs font-medium hover:border-neutral-500 transition">+ Sub</button>
+          </div>
+        </div>
+
+        <!-- Date & Note -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-mono text-muted mb-1">DATE</label>
+            <input id="txDate" type="date" required class="w-full bg-surface border border-border rounded-xl px-3 py-2.5 text-xs font-mono text-white focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-mono text-muted mb-1">NOTE (OPTIONAL)</label>
+            <input id="txNote" type="text" placeholder="e.g., 50k Prop Challenge, Shell Petrol..." class="w-full bg-surface border border-border rounded-xl px-3 py-2.5 text-xs text-white placeholder-muted focus:outline-none" />
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3.5 rounded-2xl bg-white text-black font-semibold text-sm hover:bg-neutral-200 active:scale-[0.99] transition mt-2">
+          Save Entry
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ACCOUNT ACTION / EDIT ==================== -->
+  <div id="accountActionModal" class="fixed inset-0 z-50 bg-void/85 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-card border border-border w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 id="actAcctName" class="text-base font-bold">Account</h3>
+          <p id="actAcctMeta" class="text-xs font-mono text-muted">BWP</p>
+        </div>
+        <button onclick="closeModal('accountActionModal')" class="w-8 h-8 rounded-full bg-elevated text-muted hover:text-white flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="space-y-4">
+        <div class="bg-surface border border-border rounded-2xl p-4">
+          <label class="block text-[11px] font-mono text-muted mb-1">DIRECT BALANCE ADJUSTMENT</label>
+          <div class="flex items-center gap-2">
+            <input id="actAcctBalanceInput" type="number" step="0.01" class="w-full bg-transparent text-2xl font-mono font-bold text-white focus:outline-none" />
+            <button onclick="saveDirectBalance()" class="px-4 py-2 rounded-xl bg-white text-black text-xs font-semibold">Update</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="quickTransferFromAccount()" class="py-3 rounded-2xl bg-elevated border border-border hover:border-neutral-500 text-xs font-semibold transition">
+            ⇄ Transfer Funds
+          </button>
+          <button id="btnDeleteAcct" onclick="deleteSelectedAccount()" class="py-3 rounded-2xl bg-elevated border border-border hover:border-loss text-loss text-xs font-semibold transition">
+            Delete Account
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD NEW ACCOUNT / CARD ==================== -->
+  <div id="addAccountModal" class="fixed inset-0 z-50 bg-void/85 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-card border border-border w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold">Add Account or Card</h3>
+        <button onclick="closeModal('addAccountModal')" class="w-8 h-8 rounded-full bg-elevated text-muted hover:text-white flex items-center justify-center">✕</button>
+      </div>
+      <form onsubmit="submitNewAccount(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-[11px] font-mono text-muted mb-1">ACCOUNT / CARD NAME</label>
+          <input id="newAcctName" type="text" required placeholder="e.g., FNB Debit, Visa Credit, Binance..." class="w-full bg-surface border border-border rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-mono text-muted mb-1">TYPE</label>
+            <select id="newAcctType" class="w-full bg-surface border border-border rounded-xl px-3 py-2.5 pr-8 text-xs text-white focus:outline-none">
+              <option value="Bank / Debit">Bank / Debit Card</option>
+              <option value="Credit Card">Credit Card</option>
+              <option value="Mobile Money">Mobile Money</option>
+              <option value="Trading / Wallet">Trading / Crypto</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-mono text-muted mb-1">CURRENCY</label>
+            <select id="newAcctCurrency" class="w-full bg-surface border border-border rounded-xl px-3 py-2.5 pr-8 text-xs font-mono text-white focus:outline-none">
+              <option value="BWP">BWP (Pula)</option>
+              <option value="USD">USD ($)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-mono text-muted mb-1">CURRENT BALANCE</label>
+          <input id="newAcctBalance" type="number" step="0.01" value="0" required class="w-full bg-surface border border-border rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-2xl bg-white text-black font-semibold text-xs hover:bg-neutral-200 transition">
+          Add Account
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DEBT / LENDING / MOTSHELO ==================== -->
+  <div id="debtModal" class="fixed inset-0 z-50 bg-void/85 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-card border border-border w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold">Log Debt, Lending or Motshelo</h3>
+        <button onclick="closeModal('debtModal')" class="w-8 h-8 rounded-full bg-elevated text-muted hover:text-white flex items-center justify-center">✕</button>
+      </div>
+      <form onsubmit="submitDebtEntry(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-[11px] font-mono text-muted mb-1">TYPE</label>
+          <select id="debtType" class="w-full bg-surface border border-border rounded-xl px-3 py-2.5 pr-8 text-xs text-white focus:outline-none">
+            <option value="lent">Money Lent Out (Someone owes me)</option>
+            <option value="borrowed">Money Borrowed (I owe someone)</option>
+            <option value="motshelo">Motshelo / Motsepe Pool Contribution</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-mono text-muted mb-1">PERSON / GROUP NAME</label>
+          <input id="debtPerson" type="text" required placeholder="e.g., Thabo, Motsepe Group..." class="w-full bg-surface border border-border rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-mono text-muted mb-1">AMOUNT</label>
+            <input id="debtAmount" type="number" step="0.01" min="0.01" required placeholder="0.00" class="w-full bg-surface border border-border rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-mono text-muted mb-1">CURRENCY</label>
+            <select id="debtCurrency" class="w-full bg-surface border border-border rounded-xl px-3 py-2.5 pr-8 text-xs font-mono text-white focus:outline-none">
+              <option value="BWP">BWP</option>
+              <option value="USD">USD</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-mono text-muted mb-1">AFFECTED ACCOUNT (OPTIONAL)</label>
+          <select id="debtAccount" class="w-full bg-surface border border-border rounded-xl px-3 py-2.5 pr-8 text-xs text-white focus:outline-none"></select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-mono text-muted mb-1">NOTE / DUE DATE</label>
+          <input id="debtNote" type="text" placeholder="e.g., Payout round in Jan..." class="w-full bg-surface border border-border rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-2xl bg-white text-black font-semibold text-xs hover:bg-neutral-200 transition">
+          Save Record
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD RECURRING SUBSCRIPTION ==================== -->
+  <div id="recurringModal" class="fixed inset-0 z-50 bg-void/85 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-card border border-border w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold">Add Recurring Expense</h3>
+        <button onclick="closeModal('recurringModal')" class="w-8 h-8 rounded-full bg-elevated text-muted hover:text-white flex items-center justify-center">✕</button>
+      </div>
+      <form onsubmit="submitRecurring(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-[11px] font-mono text-muted mb-1">SERVICE / SUBSCRIPTION NAME</label>
+          <input id="recName" type="text" required placeholder="e.g., Spotify, Cloud EA, iCloud..." class="w-full bg-surface border border-border rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-mono text-muted mb-1">AMOUNT</label>
+            <input id="recAmount" type="number" step="0.01" min="0.01" required placeholder="1.30" class="w-full bg-surface border border-border rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-mono text-muted mb-1">CURRENCY</label>
+            <select id="recCurrency" class="w-full bg-surface border border-border rounded-xl px-3 py-2.5 pr-8 text-xs font-mono text-white focus:outline-none">
+              <option value="USD">USD ($)</option>
+              <option value="BWP">BWP (P)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-mono text-muted mb-1">NEXT DUE DATE</label>
+            <input id="recNextDate" type="date" required class="w-full bg-surface border border-border rounded-xl px-3 py-2.5 text-xs font-mono text-white focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-mono text-muted mb-1">DEFAULT ACCOUNT</label>
+            <select id="recAccount" class="w-full bg-surface border border-border rounded-xl px-3 py-2.5 pr-8 text-xs text-white focus:outline-none"></select>
+          </div>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-2xl bg-white text-black font-semibold text-xs hover:bg-neutral-200 transition">
+          Save Subscription
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: FX RATE SETTINGS ==================== -->
+  <div id="fxModal" class="fixed inset-0 z-50 bg-void/85 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-card border border-border w-full max-w-sm rounded-3xl p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-bold">Exchange Rate</h3>
+        <button onclick="closeModal('fxModal')" class="w-8 h-8 rounded-full bg-elevated text-muted hover:text-white flex items-center justify-center">✕</button>
+      </div>
+      <p class="text-xs text-muted mb-4">Set the live USD to BWP conversion rate used across your net worth and charts.</p>
+      <div class="bg-surface border border-border rounded-2xl p-3.5 flex items-center justify-between mb-4">
+        <span class="font-mono text-sm text-muted">1.00 USD =</span>
+        <div class="flex items-center gap-1.5">
+          <input id="fxModalInput" type="number" step="0.01" class="w-24 bg-transparent text-right font-mono text-xl font-bold text-white focus:outline-none" />
+          <span class="font-mono text-sm text-muted">BWP</span>
+        </div>
+      </div>
+      <button onclick="saveFxRate()" class="w-full py-3 rounded-2xl bg-white text-black font-semibold text-xs hover:bg-neutral-200 transition">
+        Apply Rate
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // ==================== STATE & DEFAULT SCHEMA ====================
+    const STORAGE_KEY = 'ledger_bw_usd_v1';
+
+    const DEFAULT_ACCOUNTS = [
+      { id: 'absa', name: 'Absa', type: 'Bank', currency: 'BWP', balance: 0, core: true },
+      { id: 'orange', name: 'Orange Money', type: 'Mobile Money', currency: 'BWP', balance: 0, core: true },
+      { id: 'myzaka', name: 'MyZaka', type: 'Mobile Money', currency: 'BWP', balance: 0, core: true },
+      { id: 'cash', name: 'Cash (At Hand)', type: 'Physical Cash', currency: 'BWP', balance: 0, core: true },
+      { id: 'exness', name: 'Exness', type: 'Trading Broker', currency: 'USD', balance: 0, core: true },
+      { id: 'redot', name: 'RedotPay', type: 'Virtual Card', currency: 'USD', balance: 0, core: true },
+      { id: 'kast', name: 'Kast', type: 'Crypto / Card', currency: 'USD', balance: 0, core: true }
+    ];
+
+    const DEFAULT_CATEGORIES = {
+      expense: {
+        'Trading': ['Prop Firm Challenges / Accounts', 'Cloud EA / VPS Hosting', 'Trading Tools & Data'],
+        'Girlfriend': ['Transport (to/from her)', 'Petrol (driving to her)', 'Data & Airtime', 'Food & Takeaways', 'Outings & Dates', 'Gifts'],
+        'Transport & Auto': ['Petrol (General)', 'Car Maintenance / Wash', 'Public Transport / Cab'],
+        'Food & Daily': ['Groceries', 'Eating Out / Fast Food', 'Snacks / Chocolate / Water'],
+        'Lifestyle & Personal': ['Clothes & Sneakers', 'Skincare & Haircare', 'Books & Learning', 'Gym / Fitness / Personal'],
+        'Gifts (General)': ['Family', 'Friends', 'Birthdays & Events'],
+        'Health & Emergencies': ['Health / Pharmacy', 'Uncontrollable Emergencies (Charger, Repairs)'],
+        'Subscriptions': ['Spotify Student ($1.30)', 'Cloud EA', 'iCloud / Software']
+      },
+      income: {
+        'Trading': ['Prop Firm Payouts', 'Exness Live Profits'],
+        'Gigs & Hustles': ['Event Bartending & Stock-Take', 'Motsepe / Motshelo Payout', 'Spontaneous / Random Gigs', 'Tech / Freelance Work'],
+        'Other Income': ['Allowance / Support', 'Refunds / Cashback', 'Asset Sale']
+      }
+    };
+
+    function getDefaultRecurring() {
+      const now = new Date();
+      // Next 6th of month
+      let next6th = new Date(now.getFullYear(), now.getMonth(), 6);
+      if (next6th <= now) {
+        next6th = new Date(now.getFullYear(), now.getMonth() + 1, 6);
+      }
+      const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+
+      return [
+        {
+          id: 'rec_spotify',
+          name: 'Spotify Student',
+          amount: 1.30,
+          currency: 'USD',
+          nextDate: next6th.toISOString().split('T')[0],
+          accountId: 'redot',
+          category: 'Subscriptions',
+          subcategory: 'Spotify Student ($1.30)'
+        },
+        {
+          id: 'rec_cloudea',
+          name: 'Cloud EA / VPS',
+          amount: 10.00,
+          currency: 'USD',
+          nextDate: nextMonth.toISOString().split('T')[0],
+          accountId: 'redot',
+          category: 'Trading',
+          subcategory: 'Cloud EA / VPS Hosting'
+        }
+      ];
+    }
+
+    let state = {
+      onboarded: false,
+      baseCurrency: 'BWP',
+      fxRate: 14.26,
+      accounts: JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS)),
+      categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
+      transactions: [],
+      debts: [],
+      recurring: getDefaultRecurring()
+    };
+
+    let currentTab = 'overview';
+    let currentTxType = 'expense';
+    let lineChartMode = 'daily';
+    let selectedAccountId = null;
+    let ledgerCatFilter = 'All';
+
+    let lineChartInstance = null;
+    let overallPieInstance = null;
+    let drilldownPieInstance = null;
+
+    // ==================== INITIALIZATION ====================
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+        }
+      } catch (e) {
+        console.error('Failed to load state', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('Storage warning: Could not save', true);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      const todayStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+      document.getElementById('headerDate').textContent = todayStr;
+      document.getElementById('txDate').value = new Date().toISOString().split('T')[0];
+
+      if (!state.onboarded) {
+        initOnboarding();
+      } else {
+        renderAll();
+      }
+    });
+
+    // ==================== ONBOARDING ====================
+    function initOnboarding() {
+      const bwpContainer = document.getElementById('obBwpList');
+      const usdContainer = document.getElementById('obUsdList');
+      bwpContainer.innerHTML = '';
+      usdContainer.innerHTML = '';
+
+      state.accounts.forEach(acc => {
+        const row = `
+          <div class="bg-card border border-border rounded-2xl px-4 py-3 flex items-center justify-between">
+            <div>
+              <div class="text-sm font-medium text-white">${acc.name}</div>
+              <div class="text-[11px] font-mono text-muted">${acc.type}</div>
+            </div>
+            <div class="flex items-center gap-1.5 bg-surface border border-border rounded-xl px-3 py-1.5">
+              <span class="text-xs font-mono text-muted">${acc.currency === 'BWP' ? 'P' : '$'}</span>
+              <input data-ob-id="${acc.id}" type="number" step="0.01" placeholder="0.00" class="w-24 bg-transparent text-right font-mono text-sm font-semibold text-white focus:outline-none" />
+            </div>
+          </div>
+        `;
+        if (acc.currency === 'BWP') bwpContainer.insertAdjacentHTML('beforeend', row);
+        else usdContainer.insertAdjacentHTML('beforeend', row);
+      });
+
+      document.getElementById('onboardingModal').classList.remove('hidden');
+    }
+
+    function completeOnboarding() {
+      const fx = parseFloat(document.getElementById('obFxRate').value);
+      if (fx && fx > 0) state.fxRate = fx;
+
+      document.querySelectorAll('[data-ob-id]').forEach(input => {
+        const id = input.getAttribute('data-ob-id');
+        const val = parseFloat(input.value) || 0;
+        const acc = state.accounts.find(a => a.id === id);
+        if (acc) acc.balance = val;
+      });
+
+      state.onboarded = true;
+      saveState();
+      document.getElementById('onboardingModal').classList.add('hidden');
+      renderAll();
+      showToast('Welcome to Ledger');
+    }
+
+    // ==================== CURRENCY & FORMATTING HELPERS ====================
+    function toBase(amount, currency) {
+      if (currency === state.baseCurrency) return amount;
+      if (state.baseCurrency === 'BWP' && currency === 'USD') return amount * state.fxRate;
+      if (state.baseCurrency === 'USD' && currency === 'BWP') return amount / state.fxRate;
+      return amount;
+    }
+
+    function toUSD(amount, currency) {
+      return currency === 'USD' ? amount : amount / state.fxRate;
+    }
+
+    function formatMoney(amount, currency = state.baseCurrency, showSign = false) {
+      const sym = currency === 'BWP' ? 'P ' : '$ ';
+      const absVal = Math.abs(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const prefix = amount < 0 ? '-' : (showSign && amount > 0 ? '+' : '');
+      return `${prefix}${sym}${absVal}`;
+    }
+
+    function setBaseCurrency(curr) {
+      state.baseCurrency = curr;
+      saveState();
+      renderAll();
+    }
+
+    function openFxModal() {
+      document.getElementById('fxModalInput').value = state.fxRate;
+      document.getElementById('fxModal').classList.remove('hidden');
+    }
+
+    function saveFxRate() {
+      const val = parseFloat(document.getElementById('fxModalInput').value);
+      if (!val || val <= 0) return showToast('Enter a valid rate', true);
+      state.fxRate = val;
+      saveState();
+      closeModal('fxModal');
+      renderAll();
+      showToast(`FX updated: 1 USD = ${val} BWP`);
+    }
+
+    // ==================== NAVIGATION & MODALS ====================
+    function switchTab(tabName) {
+      currentTab = tabName;
+      document.querySelectorAll('.tab-pane').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.getAttribute('data-tab') === tabName) {
+          btn.classList.remove('text-muted');
+          btn.classList.add('text-white');
+        } else {
+          btn.classList.add('text-muted');
+          btn.classList.remove('text-white');
+        }
+      });
+
+      if (tabName === 'overview') renderCharts();
+      if (tabName === 'debts') renderDebts();
+      if (tabName === 'recurring') renderRecurring();
+      if (tabName === 'ledger') renderLedger();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById('toast');
+      const dot = document.getElementById('toastDot');
+      document.getElementById('toastMsg').textContent = msg;
+      dot.className = `w-2 h-2 rounded-full ${isError ? 'bg-loss' : 'bg-profit'}`;
+      toast.classList.remove('opacity-0', '-translate-y-3');
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-3');
+      }, 2400);
+    }
+
+    // ==================== RENDER ALL ====================
+    function renderAll() {
+      // Header Base Currency Toggle
+      const bwpBtn = document.getElementById('btnBaseBWP');
+      const usdBtn = document.getElementById('btnBaseUSD');
+      if (state.baseCurrency === 'BWP') {
+        bwpBtn.className = 'px-2.5 py-1 rounded-lg transition font-semibold bg-white text-black';
+        usdBtn.className = 'px-2.5 py-1 rounded-lg transition text-muted hover:text-white';
+      } else {
+        usdBtn.className = 'px-2.5 py-1 rounded-lg transition font-semibold bg-white text-black';
+        bwpBtn.className = 'px-2.5 py-1 rounded-lg transition text-muted hover:text-white';
+      }
+      document.getElementById('headerFxDisplay').textContent = `${state.fxRate.toFixed(2)}P`;
+      document.getElementById('nwCurrencyBadge').textContent = state.baseCurrency;
+      document.getElementById('lineChartUnit').textContent = state.baseCurrency;
+
+      renderOverviewStats();
+      renderAccounts();
+      populateDrilldownSelect();
+      renderCharts();
+      renderDebts();
+      renderRecurring();
+      renderLedger();
+    }
+
+    function renderOverviewStats() {
+      // Net Worth
+      let totalBase = 0;
+      state.accounts.forEach(acc => {
+        totalBase += toBase(acc.balance, acc.currency);
+      });
+
+      const altCurrency = state.baseCurrency === 'BWP' ? 'USD' : 'BWP';
+      const totalAlt = state.baseCurrency === 'BWP' ? totalBase / state.fxRate : totalBase * state.fxRate;
+
+      document.getElementById('totalNetWorth').textContent = formatMoney(totalBase, state.baseCurrency);
+      document.getElementById('secondaryNetWorth').textContent = `≈ ${formatMoney(totalAlt, altCurrency)} ${altCurrency}`;
+
+      // Income, Expense & Trading Net
+      let incomeSum = 0;
+      let expenseSum = 0;
+      let tradeSpentUSD = 0;
+      let tradeProfitUSD = 0;
+
+      state.transactions.forEach(tx => {
+        if (tx.type === 'income') {
+          incomeSum += toBase(tx.amount, tx.currency);
+          if (tx.category === 'Trading') tradeProfitUSD += toUSD(tx.amount, tx.currency);
+        } else if (tx.type === 'expense') {
+          expenseSum += toBase(tx.amount, tx.currency);
+          if (tx.category === 'Trading') tradeSpentUSD += toUSD(tx.amount, tx.currency);
+        }
+      });
+
+      const tradingNetUSD = tradeProfitUSD - tradeSpentUSD;
+      const tradingNetBase = toBase(tradingNetUSD, 'USD');
+
+      document.getElementById('statTotalIncome').textContent = formatMoney(incomeSum, state.baseCurrency, true);
+      document.getElementById('statTotalExpense').textContent = formatMoney(-expenseSum, state.baseCurrency, false);
+
+      const tradeNetEl = document.getElementById('statTradingNet');
+      tradeNetEl.textContent = formatMoney(tradingNetBase, state.baseCurrency, true);
+      tradeNetEl.className = `text-xs sm:text-sm font-mono font-semibold mt-0.5 ${tradingNetBase >= 0 ? 'text-profit' : 'text-loss'}`;
+
+      // Trading Card Stats
+      document.getElementById('tradeSpentVal').textContent = formatMoney(tradeSpentUSD, 'USD');
+      document.getElementById('tradeProfitVal').textContent = formatMoney(tradeProfitUSD, 'USD');
+      const roiBadge = document.getElementById('tradingRoiBadge');
+      roiBadge.textContent = `NET: ${formatMoney(tradingNetUSD, 'USD', true)}`;
+      roiBadge.className = `px-2.5 py-1 rounded-full text-[11px] font-mono bg-elevated border border-border ${tradingNetUSD >= 0 ? 'text-profit' : 'text-loss'}`;
+
+      const exnessAcc = state.accounts.find(a => a.id === 'exness');
+      document.getElementById('exnessBalVal').textContent = formatMoney(exnessAcc ? exnessAcc.balance : 0, 'USD');
+    }
+
+    function renderAccounts() {
+      const grid = document.getElementById('accountsGrid');
+      grid.innerHTML = '';
+
+      state.accounts.forEach(acc => {
+        const convertedVal = toBase(acc.balance, acc.currency);
+        const showConverted = acc.currency !== state.baseCurrency;
+
+        const card = `
+          <button onclick="openAccountAction('${acc.id}')" class="text-left bg-card border border-border hover:border-neutral-600 rounded-2xl p-3.5 transition active:scale-[0.98] flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-1 mb-2">
+              <span class="text-xs font-semibold text-white truncate">${acc.name}</span>
+              <span class="px-1.5 py-0.5 rounded bg-elevated text-[9px] font-mono text-muted">${acc.currency}</span>
+            </div>
+            <div>
+              <div class="text-sm sm:text-base font-mono font-bold text-white">${formatMoney(acc.balance, acc.currency)}</div>
+              <div class="text-[10px] font-mono text-muted mt-0.5">
+                ${showConverted ? `≈ ${formatMoney(convertedVal, state.baseCurrency)}` : acc.type}
+              </div>
+            </div>
+          </button>
+        `;
+        grid.insertAdjacentHTML('beforeend', card);
+      });
+    }
+
+    // ==================== ACCOUNT ACTIONS & ADDING ====================
+    function openAccountAction(id) {
+      const acc = state.accounts.find(a => a.id === id);
+      if (!acc) return;
+      selectedAccountId = id;
+      document.getElementById('actAcctName').textContent = acc.name;
+      document.getElementById('actAcctMeta').textContent = `${acc.type} • ${acc.currency}`;
+      document.getElementById('actAcctBalanceInput').value = acc.balance;
+      document.getElementById('btnDeleteAcct').style.display = acc.core ? 'none' : 'block';
+      document.getElementById('accountActionModal').classList.remove('hidden');
+    }
+
+    function saveDirectBalance() {
+      const acc = state.accounts.find(a => a.id === selectedAccountId);
+      if (!acc) return;
+      const newBal = parseFloat(document.getElementById('actAcctBalanceInput').value);
+      if (isNaN(newBal)) return showToast('Invalid amount', true);
+      acc.balance = newBal;
+      saveState();
+      closeModal('accountActionModal');
+      renderAll();
+      showToast(`${acc.name} balance updated`);
+    }
+
+    function quickTransferFromAccount() {
+      closeModal('accountActionModal');
+      openTxModal('transfer', selectedAccountId);
+    }
+
+    function deleteSelectedAccount() {
+      state.accounts = state.accounts.filter(a => a.id !== selectedAccountId);
+      saveState();
+      closeModal('accountActionModal');
+      renderAll();
+      showToast('Account removed');
+    }
+
+    function openAddAccountModal() {
+      document.getElementById('newAcctName').value = '';
+      document.getElementById('newAcctBalance').value = '0';
+      document.getElementById('addAccountModal').classList.remove('hidden');
+    }
+
+    function submitNewAccount(e) {
+      e.preventDefault();
+      const name = document.getElementById('newAcctName').value.trim();
+      const type = document.getElementById('newAcctType').value;
+      const currency = document.getElementById('newAcctCurrency').value;
+      const balance = parseFloat(document.getElementById('newAcctBalance').value) || 0;
+
+      state.accounts.push({
+        id: 'acc_' + Date.now(),
+        name,
+        type,
+        currency,
+        balance,
+        core: false
+      });
+
+      saveState();
+      closeModal('addAccountModal');
+      renderAll();
+      showToast(`${name} added`);
+    }
+
+    // ==================== QUICK LOG TRANSACTION MODAL ====================
+    function openTxModal(defaultType = 'expense', preselectAccountId = null) {
+      document.getElementById('txAmount').value = '';
+      document.getElementById('txNote').value = '';
+      document.getElementById('txDate').value = new Date().toISOString().split('T')[0];
+
+      const acctSelect = document.getElementById('txAccount');
+      const toAcctSelect = document.getElementById('txToAccount');
+      acctSelect.innerHTML = '';
+      toAcctSelect.innerHTML = '';
+
+      state.accounts.forEach(acc => {
+        const opt = `<option value="${acc.id}">${acc.name} (${acc.currency} • ${formatMoney(acc.balance, acc.currency)})</option>`;
+        acctSelect.insertAdjacentHTML('beforeend', opt);
+        toAcctSelect.insertAdjacentHTML('beforeend', opt);
+      });
+
+      if (preselectAccountId) acctSelect.value = preselectAccountId;
+      if (state.accounts.length > 1) {
+        toAcctSelect.selectedIndex = acctSelect.selectedIndex === 0 ? 1 : 0;
+      }
+
+      setTxType(defaultType);
+      onTxAccountChange();
+      document.getElementById('txModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('txAmount').focus(), 100);
+    }
+
+    function setTxType(type) {
+      currentTxType = type;
+      const btnExp = document.getElementById('txTypeExpense');
+      const btnInc = document.getElementById('txTypeIncome');
+      const btnTrf = document.getElementById('txTypeTransfer');
+
+      btnExp.className = 'py-2 rounded-xl text-muted hover:text-white transition';
+      btnInc.className = 'py-2 rounded-xl text-muted hover:text-white transition';
+      btnTrf.className = 'py-2 rounded-xl text-muted hover:text-white transition';
+
+      if (type === 'expense') btnExp.className = 'py-2 rounded-xl bg-loss text-white transition';
+      if (type === 'income') btnInc.className = 'py-2 rounded-xl bg-profit text-black font-bold transition';
+      if (type === 'transfer') btnTrf.className = 'py-2 rounded-xl bg-white text-black font-bold transition';
+
+      const toWrap = document.getElementById('txToAccountWrapper');
+      const catSec = document.getElementById('txCategorySection');
+      const fromLbl = document.getElementById('txFromAccountLabel');
+
+      if (type === 'transfer') {
+        toWrap.classList.remove('hidden');
+        catSec.classList.add('hidden');
+        fromLbl.textContent = 'FROM ACCOUNT';
+      } else {
+        toWrap.classList.add('hidden');
+        catSec.classList.remove('hidden');
+        fromLbl.textContent = 'ACCOUNT';
+        populateCategories();
+      }
+      onTxAccountChange();
+    }
+
+    function populateCategories() {
+      const catSelect = document.getElementById('txCategory');
+      catSelect.innerHTML = '';
+      const cats = Object.keys(state.categories[currentTxType] || {});
+      cats.forEach(c => {
+        catSelect.insertAdjacentHTML('beforeend', `<option value="${c}">${c}</option>`);
+      });
+      populateSubcategories();
+    }
+
+    function populateSubcategories() {
+      const cat = document.getElementById('txCategory').value;
+      const subSelect = document.getElementById('txSubcategory');
+      subSelect.innerHTML = '';
+      const subs = (state.categories[currentTxType] && state.categories[currentTxType][cat]) || ['General'];
+      subs.forEach(s => {
+        subSelect.insertAdjacentHTML('beforeend', `<option value="${s}">${s}</option>`);
+      });
+    }
+
+    function addCustomSubcategory() {
+      const input = document.getElementById('customSubInput');
+      const newSub = input.value.trim();
+      if (!newSub) return;
+      const cat = document.getElementById('txCategory').value;
+      if (!state.categories[currentTxType][cat].includes(newSub)) {
+        state.categories[currentTxType][cat].push(newSub);
+        saveState();
+      }
+      populateSubcategories();
+      document.getElementById('txSubcategory').value = newSub;
+      input.value = '';
+      showToast(`Added "${newSub}"`);
+    }
+
+    function onTxAccountChange() {
+      const accId = document.getElementById('txAccount').value;
+      const acc = state.accounts.find(a => a.id === accId);
+      if (!acc) return;
+
+      document.getElementById('txCurrencyIndicator').textContent = `CURRENCY: ${acc.currency}`;
+      document.getElementById('txCurrencySymbol').textContent = acc.currency === 'BWP' ? 'P' : '$';
+      updateTxConversionPreview();
+    }
+
+    document.getElementById('txAmount').addEventListener('input', updateTxConversionPreview);
+
+    function updateTxConversionPreview() {
+      const amount = parseFloat(document.getElementById('txAmount').value) || 0;
+      const acc = state.accounts.find(a => a.id === document.getElementById('txAccount').value);
+      if (!acc) return;
+
+      if (currentTxType === 'transfer') {
+        const toAcc = state.accounts.find(a => a.id === document.getElementById('txToAccount').value);
+        if (toAcc && toAcc.currency !== acc.currency) {
+          const converted = acc.currency === 'BWP' ? amount / state.fxRate : amount * state.fxRate;
+          document.getElementById('txConvertedPreview').textContent = `Credits ${toAcc.name}: ${formatMoney(converted, toAcc.currency)} (@ ${state.fxRate})`;
+          return;
+        }
+      }
+
+      const altCurr = acc.currency === 'BWP' ? 'USD' : 'BWP';
+      const altVal = acc.currency === 'BWP' ? amount / state.fxRate : amount * state.fxRate;
+      document.getElementById('txConvertedPreview').textContent = `≈ ${formatMoney(altVal, altCurr)} ${altCurr}`;
+    }
+
+    function submitTransaction(e) {
+      e.preventDefault();
+      const amount = parseFloat(document.getElementById('txAmount').value);
+      if (!amount || amount <= 0) return showToast('Enter a valid amount', true);
+
+      const accountId = document.getElementById('txAccount').value;
+      const acc = state.accounts.find(a => a.id === accountId);
+      const date = document.getElementById('txDate').value;
+      const note = document.getElementById('txNote').value.trim();
+
+      if (currentTxType === 'transfer') {
+        const toAccountId = document.getElementById('txToAccount').value;
+        if (accountId === toAccountId) return showToast('Choose a different destination account', true);
+        const toAcc = state.accounts.find(a => a.id === toAccountId);
+
+        let creditAmount = amount;
+        if (acc.currency !== toAcc.currency) {
+          creditAmount = acc.currency === 'BWP' ? amount / state.fxRate : amount * state.fxRate;
+        }
+
+        acc.balance -= amount;
+        toAcc.balance += creditAmount;
+
+        state.transactions.unshift({
+          id: 'tx_' + Date.now(),
+          type: 'transfer',
+          amount,
+          currency: acc.currency,
+          creditAmount,
+          toCurrency: toAcc.currency,
+          accountId: acc.id,
+          toAccountId: toAcc.id,
+          category: 'Transfer',
+          subcategory: `${acc.name} → ${toAcc.name}`,
+          date,
+          note: note || `FX Transfer @ ${state.fxRate}`
+        });
+      } else {
+        const category = document.getElementById('txCategory').value;
+        const subcategory = document.getElementById('txSubcategory').value;
+
+        if (currentTxType === 'expense') acc.balance -= amount;
+        else acc.balance += amount;
+
+        state.transactions.unshift({
+          id: 'tx_' + Date.now(),
+          type: currentTxType,
+          amount,
+          currency: acc.currency,
+          accountId: acc.id,
+          category,
+          subcategory,
+          date,
+          note
+        });
+      }
+
+      saveState();
+      closeModal('txModal');
+      renderAll();
+      showToast('Transaction logged');
+    }
+
+    // ==================== CHARTS (CHART.JS) ====================
+    function setLineMode(mode) {
+      lineChartMode = mode;
+      const dBtn = document.getElementById('btnLineDaily');
+      const mBtn = document.getElementById('btnLineMonthly');
+      if (mode === 'daily') {
+        dBtn.className = 'px-2.5 py-1 rounded-lg bg-white text-black font-semibold transition';
+        mBtn.className = 'px-2.5 py-1 rounded-lg text-muted hover:text-white transition';
+      } else {
+        mBtn.className = 'px-2.5 py-1 rounded-lg bg-white text-black font-semibold transition';
+        dBtn.className = 'px-2.5 py-1 rounded-lg text-muted hover:text-white transition';
+      }
+      renderCharts();
+    }
+
+    function populateDrilldownSelect() {
+      const sel = document.getElementById('drilldownCategorySelect');
+      const currentVal = sel.value;
+      sel.innerHTML = '';
+
+      const allExpenseCats = Object.keys(state.categories.expense);
+      allExpenseCats.forEach(cat => {
+        sel.insertAdjacentHTML('beforeend', `<option value="${cat}">${cat}</option>`);
+      });
+
+      if (currentVal && allExpenseCats.includes(currentVal)) {
+        sel.value = currentVal;
+      } else if (allExpenseCats.includes('Girlfriend')) {
+        sel.value = 'Girlfriend';
+      }
+    }
+
+    function renderCharts() {
+      renderLineChart();
+      renderOverallPie();
+      renderDrilldownPie();
+    }
+
+    function renderLineChart() {
+      const ctx = document.getElementById('cashflowLineChart');
+      if (!ctx) return;
+
+      // Aggregate by day or month
+      const buckets = {};
+      // Always include today so chart isn't blank
+      const todayKey = lineChartMode === 'daily'
+        ? new Date().toISOString().split('T')[0]
+        : new Date().toISOString().slice(0, 7);
+      buckets[todayKey] = { income: 0, expense: 0 };
+
+      state.transactions.forEach(tx => {
+        if (tx.type === 'transfer') return;
+        const key = lineChartMode === 'daily' ? tx.date : tx.date.slice(0, 7);
+        if (!buckets[key]) buckets[key] = { income: 0, expense: 0 };
+        const val = toBase(tx.amount, tx.currency);
+        if (tx.type === 'income') buckets[key].income += val;
+        if (tx.type === 'expense') buckets[key].expense += val;
+      });
+
+      const sortedKeys = Object.keys(buckets).sort();
+      const labels = sortedKeys.map(k => {
+        if (lineChartMode === 'daily') {
+          const d = new Date(k + 'T00:00:00');
+          return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+        }
+        return k;
+      });
+
+      const incomeData = sortedKeys.map(k => Number(buckets[k].income.toFixed(2)));
+      const expenseData = sortedKeys.map(k => Number(buckets[k].expense.toFixed(2)));
+
+      if (lineChartInstance) lineChartInstance.destroy();
+
+      lineChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Income & Profit',
+              data: incomeData,
+              borderColor: '#10B981',
+              backgroundColor: 'rgba(16, 185, 129, 0.12)',
+              borderWidth: 2,
+              tension: 0.35,
+              fill: true,
+              pointRadius: 3,
+              pointBackgroundColor: '#10B981'
+            },
+            {
+              label: 'Expenses',
+              data: expenseData,
+              borderColor: '#EF4444',
+              backgroundColor: 'rgba(239, 68, 68, 0.08)',
+              borderWidth: 2,
+              tension: 0.35,
+              fill: true,
+              pointRadius: 3,
+              pointBackgroundColor: '#EF4444'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              labels: { color: '#A3A3A3', font: { family: 'JetBrains Mono', size: 11 }, boxWidth: 10 }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: '#1F1F1F' },
+              ticks: { color: '#888888', font: { family: 'JetBrains Mono', size: 10 } }
+            },
+            y: {
+              beginAtZero: true,
+              grid: { color: '#1F1F1F' },
+              ticks: { color: '#888888', font: { family: 'JetBrains Mono', size: 10 } }
+            }
+          }
+        }
+      });
+    }
+
+    const MONO_PALETTE = [
+      '#FFFFFF', '#10B981', '#A3A3A3', '#EF4444', '#737373', '#E5E5E5', '#525252', '#34D399', '#F87171'
+    ];
+
+    function renderOverallPie() {
+      const ctx = document.getElementById('overallPieChart');
+      const emptyEl = document.getElementById('overallPieEmpty');
+      const legendEl = document.getElementById('overallLegend');
+
+      const catTotals = {};
+      let grandTotal = 0;
+
+      state.transactions.forEach(tx => {
+        if (tx.type !== 'expense') return;
+        const val = toBase(tx.amount, tx.currency);
+        catTotals[tx.category] = (catTotals[tx.category] || 0) + val;
+        grandTotal += val;
+      });
+
+      if (overallPieInstance) overallPieInstance.destroy();
+      legendEl.innerHTML = '';
+
+      const entries = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+      if (entries.length === 0) {
+        ctx.classList.add('hidden');
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      ctx.classList.remove('hidden');
+      emptyEl.classList.add('hidden');
+
+      overallPieInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: entries.map(e => e[0]),
+          datasets: [{
+            data: entries.map(e => Number(e[1].toFixed(2))),
+            backgroundColor: entries.map((_, i) => MONO_PALETTE[i % MONO_PALETTE.length]),
+            borderColor: '#141414',
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '66%',
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      entries.forEach(([cat, val], i) => {
+        const pct = grandTotal > 0 ? ((val / grandTotal) * 100).toFixed(1) : 0;
+        const color = MONO_PALETTE[i % MONO_PALETTE.length];
+        legendEl.insertAdjacentHTML('beforeend', `
+          <div class="flex items-center justify-between text-xs">
+            <div class="flex items-center gap-2 truncate">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
+              <span class="text-neutral-200 truncate">${cat}</span>
+            </div>
+            <div class="font-mono text-[11px] text-muted shrink-0 ml-2">
+              ${formatMoney(val, state.baseCurrency)} <span class="text-neutral-500">(${pct}%)</span>
+            </div>
+          </div>
+        `);
+      });
+    }
+
+    function renderDrilldownPie() {
+      const ctx = document.getElementById('drilldownPieChart');
+      const emptyEl = document.getElementById('drilldownPieEmpty');
+      const legendEl = document.getElementById('drilldownLegend');
+      const selectedCat = document.getElementById('drilldownCategorySelect').value;
+
+      const subTotals = {};
+      let catSum = 0;
+
+      state.transactions.forEach(tx => {
+        if (tx.type !== 'expense' || tx.category !== selectedCat) return;
+        const val = toBase(tx.amount, tx.currency);
+        const sub = tx.subcategory || 'General';
+        subTotals[sub] = (subTotals[sub] || 0) + val;
+        catSum += val;
+      });
+
+      if (drilldownPieInstance) drilldownPieInstance.destroy();
+      legendEl.innerHTML = '';
+
+      const entries = Object.entries(subTotals).sort((a, b) => b[1] - a[1]);
+      if (entries.length === 0) {
+        ctx.classList.add('hidden');
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      ctx.classList.remove('hidden');
+      emptyEl.classList.add('hidden');
+
+      drilldownPieInstance = new Chart(ctx, {
+        type: 'pie',
+        data: {
+          labels: entries.map(e => e[0]),
+          datasets: [{
+            data: entries.map(e => Number(e[1].toFixed(2))),
+            backgroundColor: entries.map((_, i) => MONO_PALETTE[i % MONO_PALETTE.length]),
+            borderColor: '#141414',
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      entries.forEach(([sub, val], i) => {
+        const pct = catSum > 0 ? ((val / catSum) * 100).toFixed(1) : 0;
+        const color = MONO_PALETTE[i % MONO_PALETTE.length];
+        legendEl.insertAdjacentHTML('beforeend', `
+          <div class="flex items-center justify-between text-xs">
+            <div class="flex items-center gap-2 truncate">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
+              <span class="text-neutral-200 truncate">${sub}</span>
+            </div>
+            <div class="font-mono text-[11px] text-muted shrink-0 ml-2">
+              ${formatMoney(val, state.baseCurrency)} <span class="text-neutral-500">(${pct}%)</span>
+            </div>
+          </div>
+        `);
+      });
+    }
+
+    // ==================== DEBT, LENDING & MOTSHELO ====================
+    function openDebtModal(defaultType = 'lent') {
+      document.getElementById('debtType').value = defaultType;
+      document.getElementById('debtPerson').value = '';
+      document.getElementById('debtAmount').value = '';
+      document.getElementById('debtNote').value = '';
+
+      const sel = document.getElementById('debtAccount');
+      sel.innerHTML = '<option value="">Do not adjust account balance</option>';
+      state.accounts.forEach(acc => {
+        sel.insertAdjacentHTML('beforeend', `<option value="${acc.id}">${acc.name} (${acc.currency})</option>`);
+      });
+
+      document.getElementById('debtModal').classList.remove('hidden');
+    }
+
+    function submitDebtEntry(e) {
+      e.preventDefault();
+      const type = document.getElementById('debtType').value;
+      const person = document.getElementById('debtPerson').value.trim();
+      const amount = parseFloat(document.getElementById('debtAmount').value);
+      const currency = document.getElementById('debtCurrency').value;
+      const accountId = document.getElementById('debtAccount').value;
+      const note = document.getElementById('debtNote').value.trim();
+      const date = new Date().toISOString().split('T')[0];
+
+      if (accountId) {
+        const acc = state.accounts.find(a => a.id === accountId);
+        if (acc) {
+          const adj = acc.currency === currency ? amount : (currency === 'USD' ? amount * state.fxRate : amount / state.fxRate);
+          if (type === 'lent' || type === 'motshelo') acc.balance -= adj;
+          if (type === 'borrowed') acc.balance += adj;
+        }
+      }
+
+      state.debts.unshift({
+        id: 'debt_' + Date.now(),
+        type,
+        person,
+        amount,
+        currency,
+        accountId,
+        note,
+        date,
+        settled: false
+      });
+
+      saveState();
+      closeModal('debtModal');
+      renderAll();
+      showToast('Entry recorded');
+    }
+
+    function settleDebt(id) {
+      const item = state.debts.find(d => d.id === id);
+      if (!item || item.settled) return;
+
+      item.settled = true;
+      const targetAcc = state.accounts.find(a => a.id === item.accountId) || state.accounts.find(a => a.currency === item.currency) || state.accounts[0];
+
+      if (targetAcc) {
+        const adj = targetAcc.currency === item.currency
+          ? item.amount
+          : (item.currency === 'USD' ? item.amount * state.fxRate : item.amount / state.fxRate);
+
+        if (item.type === 'lent' || item.type === 'motshelo') {
+          targetAcc.balance += adj;
+          if (item.type === 'motshelo') {
+            // Also log as Motshelo income
+            state.transactions.unshift({
+              id: 'tx_' + Date.now(),
+              type: 'income',
+              amount: adj,
+              currency: targetAcc.currency,
+              accountId: targetAcc.id,
+              category: 'Gigs & Hustles',
+              subcategory: 'Motsepe / Motshelo Payout',
+              date: new Date().toISOString().split('T')[0],
+              note: `Motshelo Payout: ${item.person}`
+            });
+          }
+        } else if (item.type === 'borrowed') {
+          targetAcc.balance -= adj;
+        }
+      }
+
+      saveState();
+      renderAll();
+      showToast(item.type === 'motshelo' ? 'Motshelo payout credited!' : 'Marked as settled');
+    }
+
+    function deleteDebt(id) {
+      state.debts = state.debts.filter(d => d.id !== id);
+      saveState();
+      renderDebts();
+    }
+
+    function renderDebts() {
+      let lentTotal = 0;
+      let borrowedTotal = 0;
+      let motsheloTotal = 0;
+
+      const lentEl = document.getElementById('lentList');
+      const borrowedEl = document.getElementById('borrowedList');
+      const motsheloEl = document.getElementById('motsheloList');
+
+      lentEl.innerHTML = '';
+      borrowedEl.innerHTML = '';
+      motsheloEl.innerHTML = '';
+
+      state.debts.forEach(d => {
+        const baseVal = toBase(d.amount, d.currency);
+        if (!d.settled) {
+          if (d.type === 'lent') lentTotal += baseVal;
+          if (d.type === 'borrowed') borrowedTotal += baseVal;
+          if (d.type === 'motshelo') motsheloTotal += baseVal;
+        }
+
+        const actionBtn = d.settled
+          ? `<span class="text-[11px] font-mono text-muted px-2 py-1 rounded bg-surface">Settled</span>`
+          : `<button onclick="settleDebt('${d.id}')" class="px-2.5 py-1 rounded-lg bg-white text-black font-semibold text-[11px] hover:bg-neutral-200 transition">
+              ${d.type === 'motshelo' ? 'Receive Payout' : (d.type === 'lent' ? 'Mark Repaid' : 'Mark Paid')}
+             </button>`;
+
+        const row = `
+          <div class="bg-surface border border-border rounded-2xl p-3 flex items-center justify-between gap-2 ${d.settled ? 'opacity-50' : ''}">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-white truncate">${d.person}</div>
+              <div class="text-[11px] text-muted truncate">${d.date}${d.note ? ' • ' + d.note : ''}</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-mono text-xs font-bold ${d.type === 'borrowed' ? 'text-loss' : 'text-profit'}">
+                ${formatMoney(d.amount, d.currency)}
+              </span>
+              ${actionBtn}
+              <button onclick="deleteDebt('${d.id}')" class="text-muted hover:text-loss text-xs px-1">✕</button>
+            </div>
+          </div>
+        `;
+
+        if (d.type === 'lent') lentEl.insertAdjacentHTML('beforeend', row);
+        if (d.type === 'borrowed') borrowedEl.insertAdjacentHTML('beforeend', row);
+        if (d.type === 'motshelo') motsheloEl.insertAdjacentHTML('beforeend', row);
+      });
+
+      if (!lentEl.innerHTML) lentEl.innerHTML = '<div class="text-xs text-muted font-mono py-2">No active loans lent out.</div>';
+      if (!borrowedEl.innerHTML) borrowedEl.innerHTML = '<div class="text-xs text-muted font-mono py-2">You owe nobody right now.</div>';
+      if (!motsheloEl.innerHTML) motsheloEl.innerHTML = '<div class="text-xs text-muted font-mono py-2">No Motshelo contributions logged yet.</div>';
+
+      document.getElementById('summaryLentOut').textContent = formatMoney(lentTotal, state.baseCurrency);
+      document.getElementById('summaryBorrowed').textContent = formatMoney(borrowedTotal, state.baseCurrency);
+      document.getElementById('summaryMotshelo').textContent = formatMoney(motsheloTotal, state.baseCurrency);
+    }
+
+    // ==================== RECURRING & SUBSCRIPTIONS ====================
+    function openRecurringModal() {
+      document.getElementById('recName').value = '';
+      document.getElementById('recAmount').value = '';
+      document.getElementById('recNextDate').value = new Date().toISOString().split('T')[0];
+
+      const sel = document.getElementById('recAccount');
+      sel.innerHTML = '';
+      state.accounts.forEach(acc => {
+        sel.insertAdjacentHTML('beforeend', `<option value="${acc.id}">${acc.name} (${acc.currency})</option>`);
+      });
+
+      document.getElementById('recurringModal').classList.remove('hidden');
+    }
+
+    function submitRecurring(e) {
+      e.preventDefault();
+      const name = document.getElementById('recName').value.trim();
+      const amount = parseFloat(document.getElementById('recAmount').value);
+      const currency = document.getElementById('recCurrency').value;
+      const nextDate = document.getElementById('recNextDate').value;
+      const accountId = document.getElementById('recAccount').value;
+
+      state.recurring.push({
+        id: 'rec_' + Date.now(),
+        name,
+        amount,
+        currency,
+        nextDate,
+        accountId,
+        category: 'Subscriptions',
+        subcategory: name
+      });
+
+      saveState();
+      closeModal('recurringModal');
+      renderRecurring();
+      showToast('Subscription added');
+    }
+
+    function logRecurringPayment(id) {
+      const sub = state.recurring.find(r => r.id === id);
+      if (!sub) return;
+
+      const acc = state.accounts.find(a => a.id === sub.accountId) || state.accounts.find(a => a.currency === sub.currency) || state.accounts[0];
+      const deductAmount = acc.currency === sub.currency
+        ? sub.amount
+        : (sub.currency === 'USD' ? sub.amount * state.fxRate : sub.amount / state.fxRate);
+
+      acc.balance -= deductAmount;
+
+      const todayStr = new Date().toISOString().split('T')[0];
+      state.transactions.unshift({
+        id: 'tx_' + Date.now(),
+        type: 'expense',
+        amount: deductAmount,
+        currency: acc.currency,
+        accountId: acc.id,
+        category: sub.category || 'Subscriptions',
+        subcategory: sub.subcategory || sub.name,
+        date: todayStr,
+        note: `Recurring: ${sub.name}`
+      });
+
+      // Advance next due date by 1 month
+      const d = new Date(sub.nextDate + 'T00:00:00');
+      d.setMonth(d.getMonth() + 1);
+      sub.nextDate = d.toISOString().split('T')[0];
+
+      saveState();
+      renderAll();
+      showToast(`Logged ${sub.name} payment`);
+    }
+
+    function deleteRecurring(id) {
+      state.recurring = state.recurring.filter(r => r.id !== id);
+      saveState();
+      renderRecurring();
+    }
+
+    function renderRecurring() {
+      const list = document.getElementById('recurringList');
+      list.innerHTML = '';
+
+      let monthlyUSD = 0;
+      state.recurring.forEach(sub => {
+        monthlyUSD += toUSD(sub.amount, sub.currency);
+        const acc = state.accounts.find(a => a.id === sub.accountId);
+        const bwpEquiv = sub.currency === 'USD' ? sub.amount * state.fxRate : sub.amount;
+
+        list.insertAdjacentHTML('beforeend', `
+          <div class="bg-card border border-border rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-semibold text-white">${sub.name}</span>
+                <span class="px-2 py-0.5 rounded bg-elevated font-mono text-[10px] text-muted">Next: ${sub.nextDate}</span>
+              </div>
+              <div class="text-xs font-mono text-muted mt-1">
+                ${formatMoney(sub.amount, sub.currency)} ${sub.currency === 'USD' ? `(≈ P ${bwpEquiv.toFixed(2)})` : ''} • via ${acc ? acc.name : 'Account'}
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="logRecurringPayment('${sub.id}')" class="px-3.5 py-2 rounded-xl bg-white text-black font-semibold text-xs hover:bg-neutral-200 transition">
+                Log Payment Now
+              </button>
+              <button onclick="deleteRecurring('${sub.id}')" class="w-8 h-8 rounded-xl bg-surface border border-border text-muted hover:text-loss flex items-center justify-center text-xs">
+                ✕
+              </button>
+            </div>
+          </div>
+        `);
+      });
+
+      if (!state.recurring.length) {
+        list.innerHTML = '<div class="text-xs text-muted font-mono text-center py-8">No recurring subscriptions added.</div>';
+      }
+
+      document.getElementById('recurringBurnUsd').textContent = `${formatMoney(monthlyUSD, 'USD')} USD / mo`;
+      document.getElementById('recurringBurnBwp').textContent = `${formatMoney(monthlyUSD * state.fxRate, 'BWP')} / mo`;
+    }
+
+    // ==================== LEDGER & EXPORT ====================
+    function renderLedger() {
+      // Render category pills
+      const pillsEl = document.getElementById('ledgerCategoryPills');
+      const allCats = ['All', ...new Set([
+        ...Object.keys(state.categories.expense),
+        ...Object.keys(state.categories.income)
+      ])];
+
+      pillsEl.innerHTML = allCats.map(cat => `
+        <button onclick="setLedgerCatFilter('${cat}')" class="px-3 py-1 rounded-full text-[11px] font-mono shrink-0 border transition ${
+          ledgerCatFilter === cat
+            ? 'bg-white text-black border-white font-semibold'
+            : 'bg-card text-muted border-border hover:text-white'
+        }">${cat}</button>
+      `).join('');
+
+      const query = (document.getElementById('ledgerSearch').value || '').toLowerCase();
+      const typeFilter = document.getElementById('ledgerTypeFilter').value;
+      const listEl = document.getElementById('ledgerList');
+      listEl.innerHTML = '';
+
+      const filtered = state.transactions.filter(tx => {
+        if (typeFilter !== 'all' && tx.type !== typeFilter) return false;
+        if (ledgerCatFilter !== 'All' && tx.category !== ledgerCatFilter) return false;
+        if (query) {
+          const blob = `${tx.category} ${tx.subcategory} ${tx.note || ''}`.toLowerCase();
+          if (!blob.includes(query)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div class="bg-card border border-border rounded-2xl p-8 text-center text-xs font-mono text-muted">No matching transactions found.</div>';
+        return;
+      }
+
+      filtered.forEach(tx => {
+        const acc = state.accounts.find(a => a.id === tx.accountId);
+        const isInc = tx.type === 'income';
+        const isExp = tx.type === 'expense';
+        const colorCls = isInc ? 'text-profit' : (isExp ? 'text-loss' : 'text-white');
+        const sign = isInc ? '+' : (isExp ? '-' : '⇄ ');
+
+        listEl.insertAdjacentHTML('beforeend', `
+          <div class="bg-card border border-border rounded-2xl p-3.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold text-white truncate">${tx.subcategory || tx.category}</span>
+                <span class="px-1.5 py-0.5 rounded bg-elevated text-[10px] font-mono text-muted">${tx.category}</span>
+              </div>
+              <div class="text-[11px] text-muted mt-0.5 truncate">
+                ${tx.date} • ${acc ? acc.name : 'Account'}${tx.note ? ' • ' + tx.note : ''}
+              </div>
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0">
+              <div class="text-right">
+                <div class="text-xs sm:text-sm font-mono font-bold ${colorCls}">
+                  ${sign}${formatMoney(tx.amount, tx.currency)}
+                </div>
+                ${tx.type === 'transfer' && tx.toCurrency !== tx.currency
+                  ? `<div class="text-[10px] font-mono text-muted">→ ${formatMoney(tx.creditAmount, tx.toCurrency)}</div>`
+                  : ''}
+              </div>
+              <button onclick="deleteTransaction('${tx.id}')" class="text-muted hover:text-loss text-xs p-1" title="Delete">✕</button>
+            </div>
+          </div>
+        `);
+      });
+    }
+
+    function setLedgerCatFilter(cat) {
+      ledgerCatFilter = cat;
+      renderLedger();
+    }
+
+    function deleteTransaction(id) {
+      const idx = state.transactions.findIndex(t => t.id === id);
+      if (idx === -1) return;
+      const tx = state.transactions[idx];
+
+      // Revert account balance
+      const acc = state.accounts.find(a => a.id === tx.accountId);
+      if (acc) {
+        if (tx.type === 'expense') acc.balance += tx.amount;
+        if (tx.type === 'income') acc.balance -= tx.amount;
+        if (tx.type === 'transfer') {
+          acc.balance += tx.amount;
+          const toAcc = state.accounts.find(a => a.id === tx.toAccountId);
+          if (toAcc) toAcc.balance -= tx.creditAmount;
+        }
+      }
+
+      state.transactions.splice(idx, 1);
+      saveState();
+      renderAll();
+      showToast('Transaction deleted & balance reverted');
+    }
+
+    function exportCSV() {
+      const headers = ['Date', 'Type', 'Category', 'Subcategory', 'Account', 'Amount', 'Currency', 'Note'];
+      const rows = state.transactions.map(tx => {
+        const acc = state.accounts.find(a => a.id === tx.accountId);
+        return [
+          tx.date,
+          tx.type,
+          `"${tx.category}"`,
+          `"${tx.subcategory}"`,
+          `"${acc ? acc.name : ''}"`,
+          tx.amount,
+          tx.currency,
+          `"${(tx.note || '').replace(/"/g, '""')}"`
+        ].join(',');
+      });
+
+      const csv = [headers.join(','), ...rows].join('\n');
+      downloadFile(csv, `ledger_export_${new Date().toISOString().split('T')[0]}.csv`, 'text/csv');
+    }
+
+    function exportJSON() {
+      downloadFile(JSON.stringify(state, null, 2), `ledger_backup_${new Date().toISOString().split('T')[0]}.json`, 'application/json');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (imported.accounts && imported.transactions) {
+            state = imported;
+            saveState();
+            renderAll();
+            showToast('Backup restored successfully');
+          } else {
+            showToast('Invalid backup file', true);
+          }
+        } catch (err) {
+          showToast('Failed to parse JSON', true);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function downloadFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function resetAllData() {
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    }
+  </script>
+</body>
+</html>
