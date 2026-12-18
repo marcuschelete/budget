@@ -134,6 +134,13 @@
           Enter your current balances across your Botswana (BWP) and USD accounts. You can add credit cards or edit FX rates anytime.
         </p>
 
+        <!-- New phone? Restore a backup file instead of starting fresh -->
+        <label class="block bg-card border border-border hover:border-neutral-500 rounded-2xl p-4 mb-5 cursor-pointer transition">
+          <div class="text-xs font-semibold text-white">Already use Ledger on another phone?</div>
+          <div class="text-[11px] text-muted mt-0.5">Tap here and pick your backup file to bring everything across, instead of starting fresh.</div>
+          <input type="file" accept=".json,application/json" onchange="importJSON(event)" class="hidden" />
+        </label>
+
         <!-- FX Rate Setup -->
         <div class="bg-card border border-border rounded-2xl p-4 mb-5 flex items-center justify-between">
           <div>
@@ -201,6 +208,15 @@
     <!-- ==================== TAB 1: OVERVIEW ==================== -->
     <section id="tab-overview" class="tab-pane space-y-5">
 
+      <!-- Backup reminder (only shows when there is no recent full backup) -->
+      <div id="backupNotice" class="hidden bg-card border border-amber-500/40 rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold text-amber-400">Back up your data</div>
+          <div id="backupNoticeText" class="text-[11px] text-muted leading-snug">Your data only lives on this phone.</div>
+        </div>
+        <button onclick="exportJSON()" class="px-3 py-1.5 rounded-xl bg-white text-black font-semibold text-[11px] shrink-0 hover:bg-neutral-200 transition">Back up now</button>
+      </div>
+
       <!-- Total Net Worth Hero Card -->
       <div class="bg-card border border-border rounded-3xl p-5 relative overflow-hidden">
         <div class="flex items-start justify-between mb-3">
@@ -233,6 +249,12 @@
             <div id="statTradingNet" class="text-xs sm:text-sm font-mono font-semibold text-white mt-0.5">0.00</div>
           </div>
         </div>
+
+        <!-- Pending recoups: money you fronted that someone will pay back (hidden when none) -->
+        <button id="recoupStrip" onclick="switchTab('debts')" class="hidden w-full mt-3 pt-3 border-t border-border/80 flex items-center justify-between text-left">
+          <span class="text-[10px] uppercase tracking-wider text-amber-400 font-mono">To be recouped</span>
+          <span id="statRecoupPending" class="text-xs sm:text-sm font-mono font-semibold text-amber-400">P 0.00</span>
+        </button>
       </div>
 
       <!-- Accounts & Cards Strip -->
@@ -349,6 +371,24 @@
         </div>
       </div>
 
+      <!-- To Be Recouped: family errands / tasks paid with your own money -->
+      <div class="bg-card border border-amber-500/30 rounded-3xl p-4 sm:p-5">
+        <div class="flex items-start justify-between gap-3 mb-3">
+          <div>
+            <h3 class="text-sm font-semibold text-amber-400">To Be Recouped</h3>
+            <p class="text-[11px] text-muted">Errands & tasks you paid for with your own money. Not counted as your spending.</p>
+          </div>
+          <button onclick="openTxModal('recoup')" class="px-2.5 py-1 rounded-xl bg-elevated border border-border text-xs font-medium hover:border-neutral-500 transition shrink-0">
+            + Recoup
+          </button>
+        </div>
+        <div class="flex items-center justify-between bg-surface border border-border rounded-2xl px-3.5 py-2.5 mb-3">
+          <span class="text-[10px] font-mono uppercase text-muted">Still owed to you</span>
+          <span id="recoupPendingTotal" class="text-sm font-mono font-bold text-amber-400">P 0.00</span>
+        </div>
+        <div id="recoupList" class="space-y-2"></div>
+      </div>
+
       <!-- Motshelo / Motsepe Pool Section -->
       <div class="bg-card border border-border rounded-3xl p-4 sm:p-5">
         <div class="flex items-center justify-between mb-3">
@@ -412,19 +452,33 @@
 
     <!-- ==================== TAB 4: LEDGER & EXPORT ==================== -->
     <section id="tab-ledger" class="tab-pane hidden space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 class="text-lg font-bold tracking-tight">Transaction Ledger</h2>
+        <p class="text-xs text-muted">Complete history & data portability</p>
+      </div>
+
+      <!-- Backup & Export -->
+      <div class="bg-card border border-border rounded-3xl p-4 sm:p-5 space-y-3">
         <div>
-          <h2 class="text-lg font-bold tracking-tight">Transaction Ledger</h2>
-          <p class="text-xs text-muted">Complete history & data portability</p>
+          <h3 class="text-sm font-semibold">Backup & Export</h3>
+          <p id="backupStatus" class="text-[11px] text-muted">No full backup yet.</p>
         </div>
-        <div class="flex items-center gap-2">
-          <button onclick="exportCSV()" class="px-3 py-1.5 rounded-xl bg-card border border-border hover:border-neutral-500 text-xs font-mono transition">CSV</button>
-          <button onclick="exportJSON()" class="px-3 py-1.5 rounded-xl bg-card border border-border hover:border-neutral-500 text-xs font-mono transition">Backup JSON</button>
-          <label class="px-3 py-1.5 rounded-xl bg-card border border-border hover:border-neutral-500 text-xs font-mono transition cursor-pointer">
-            Restore
-            <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+        <div class="grid grid-cols-2 gap-2 text-xs font-medium">
+          <button onclick="exportJSON()" class="py-2.5 rounded-xl bg-white text-black font-semibold hover:bg-neutral-200 transition">Full Backup (.json)</button>
+          <label class="py-2.5 rounded-xl bg-elevated border border-border text-center hover:border-neutral-500 transition cursor-pointer">
+            Restore Backup
+            <input type="file" accept=".json,application/json" onchange="importJSON(event)" class="hidden" />
+          </label>
+          <button onclick="exportCSV()" class="py-2.5 rounded-xl bg-elevated border border-border hover:border-neutral-500 transition">Export CSV (Excel / Sheets)</button>
+          <label class="py-2.5 rounded-xl bg-elevated border border-border text-center hover:border-neutral-500 transition cursor-pointer">
+            Import CSV
+            <input type="file" accept=".csv,text/csv" onchange="importCSV(event)" class="hidden" />
           </label>
         </div>
+        <p class="text-[11px] text-muted leading-relaxed">
+          <span class="text-neutral-300">Changing phones?</span> Tap <span class="text-neutral-300">Full Backup</span> on the old phone, send the file to yourself, then tap <span class="text-neutral-300">Restore Backup</span> on the new one. Balances, accounts, debts, recoups and categories all come across.
+          The CSV opens in Excel / Google Sheets; importing a CSV brings back transaction history only and never changes your balances.
+        </p>
       </div>
 
       <!-- Search & Filter Bar -->
@@ -435,6 +489,7 @@
           <option value="expense">Expenses</option>
           <option value="income">Income & Profits</option>
           <option value="transfer">Transfers</option>
+          <option value="recoup">To Be Recouped</option>
         </select>
       </div>
 
@@ -492,10 +547,11 @@
       </div>
 
       <!-- Transaction Type Switcher -->
-      <div class="grid grid-cols-3 gap-1.5 bg-surface border border-border p-1 rounded-2xl mb-4 text-xs font-semibold">
+      <div class="grid grid-cols-4 gap-1 bg-surface border border-border p-1 rounded-2xl mb-4 text-[11px] font-semibold">
         <button type="button" onclick="setTxType('expense')" id="txTypeExpense" class="py-2 rounded-xl bg-loss text-white transition">Expense</button>
-        <button type="button" onclick="setTxType('income')" id="txTypeIncome" class="py-2 rounded-xl text-muted hover:text-white transition">Income / Profit</button>
+        <button type="button" onclick="setTxType('income')" id="txTypeIncome" class="py-2 rounded-xl text-muted hover:text-white transition">Income</button>
         <button type="button" onclick="setTxType('transfer')" id="txTypeTransfer" class="py-2 rounded-xl text-muted hover:text-white transition">Transfer</button>
+        <button type="button" onclick="setTxType('recoup')" id="txTypeRecoup" class="py-2 rounded-xl text-muted hover:text-white transition">Recoup</button>
       </div>
 
       <form onsubmit="submitTransaction(event)" class="space-y-3.5">
@@ -524,6 +580,22 @@
           </div>
         </div>
 
+        <!-- Recoup details (only for "Recoup" type) -->
+        <div id="txRecoupSection" class="hidden space-y-2.5">
+          <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2 text-[11px] text-amber-300 leading-relaxed">
+            Use this when you pay for something on someone else's behalf (e.g. your parents send you). The money leaves your account now, it is <span class="font-semibold">not</span> counted as your spending, and it stays on the "To Be Recouped" list until you mark it paid back.
+          </div>
+          <div>
+            <label class="block text-[11px] font-mono text-muted mb-1">WHO WILL PAY YOU BACK</label>
+            <input id="txRecoupFrom" list="recoupFromList" type="text" placeholder="Mum, Dad, Parents..." class="w-full bg-surface border border-border rounded-xl px-3 py-2.5 text-xs text-white placeholder-muted focus:outline-none" />
+            <datalist id="recoupFromList">
+              <option value="Mum"></option>
+              <option value="Dad"></option>
+              <option value="Parents"></option>
+            </datalist>
+          </div>
+        </div>
+
         <!-- Category & Subcategory (Hidden for Transfer) -->
         <div id="txCategorySection" class="space-y-3">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -537,10 +609,11 @@
             </div>
           </div>
 
-          <!-- Add Custom Subcategory Inline -->
+          <!-- Add Custom Category / Subcategory Inline -->
           <div class="flex items-center gap-2">
-            <input id="customSubInput" type="text" placeholder="Need a new subcategory? Type here..." class="flex-1 bg-surface border border-border rounded-xl px-3 py-2 text-xs text-white placeholder-muted focus:outline-none" />
-            <button type="button" onclick="addCustomSubcategory()" class="px-3 py-2 rounded-xl bg-elevated border border-border text-xs font-medium hover:border-neutral-500 transition">+ Sub</button>
+            <input id="customSubInput" type="text" placeholder="Need something new? Type a name..." class="flex-1 min-w-0 bg-surface border border-border rounded-xl px-3 py-2 text-xs text-white placeholder-muted focus:outline-none" />
+            <button type="button" onclick="addCustomCategory()" class="px-3 py-2 rounded-xl bg-elevated border border-border text-xs font-medium hover:border-neutral-500 transition shrink-0">+ Category</button>
+            <button type="button" onclick="addCustomSubcategory()" class="px-3 py-2 rounded-xl bg-elevated border border-border text-xs font-medium hover:border-neutral-500 transition shrink-0">+ Sub</button>
           </div>
         </div>
 
@@ -726,6 +799,39 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: MARK RECOUPED (PAID BACK) ==================== -->
+  <div id="recoupModal" class="fixed inset-0 z-50 bg-void/85 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-card border border-border w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-base font-bold">Paid Back</h3>
+        <button onclick="closeModal('recoupModal')" class="w-8 h-8 rounded-full bg-elevated text-muted hover:text-white flex items-center justify-center">✕</button>
+      </div>
+      <p id="recoupModalInfo" class="text-xs text-muted mb-4 leading-relaxed"></p>
+      <form onsubmit="submitRecoup(event)" class="space-y-3.5">
+        <div class="bg-surface border border-border rounded-2xl p-4">
+          <label class="block text-[11px] font-mono text-muted mb-1">AMOUNT RECEIVED (PARTIAL IS FINE)</label>
+          <div class="flex items-center gap-2">
+            <span id="recoupSymbol" class="text-2xl font-mono font-bold text-muted">P</span>
+            <input id="recoupAmount" type="number" step="0.01" min="0.01" required class="w-full bg-transparent text-3xl font-mono font-bold text-white focus:outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-mono text-muted mb-1">PAID INTO</label>
+            <select id="recoupAccount" class="w-full bg-surface border border-border rounded-xl px-3 py-2.5 pr-8 text-xs text-white focus:outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-mono text-muted mb-1">DATE</label>
+            <input id="recoupDate" type="date" required class="w-full bg-surface border border-border rounded-xl px-3 py-2.5 text-xs font-mono text-white focus:outline-none" />
+          </div>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-2xl bg-white text-black font-semibold text-xs hover:bg-neutral-200 transition">
+          Record Payment
+        </button>
+      </form>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: FX RATE SETTINGS ==================== -->
   <div id="fxModal" class="fixed inset-0 z-50 bg-void/85 backdrop-blur-sm hidden flex items-center justify-center p-4">
     <div class="bg-card border border-border w-full max-w-sm rounded-3xl p-5">
@@ -761,21 +867,43 @@
       { id: 'kast', name: 'Kast', type: 'Crypto / Card', currency: 'USD', balance: 0, core: true }
     ];
 
+    // Bump this whenever DEFAULT_CATEGORIES gains new entries. On load, older saved data is
+    // upgraded by ADDING the new defaults to what you already have. Nothing is ever removed.
+    const SCHEMA_VERSION = 2;
+
     const DEFAULT_CATEGORIES = {
       expense: {
-        'Trading': ['Prop Firm Challenges / Accounts', 'Cloud EA / VPS Hosting', 'Trading Tools & Data'],
-        'Girlfriend': ['Transport (to/from her)', 'Petrol (driving to her)', 'Data & Airtime', 'Food & Takeaways', 'Outings & Dates', 'Gifts'],
-        'Transport & Auto': ['Petrol (General)', 'Car Maintenance / Wash', 'Public Transport / Cab'],
-        'Food & Daily': ['Groceries', 'Eating Out / Fast Food', 'Snacks / Chocolate / Water'],
-        'Lifestyle & Personal': ['Clothes & Sneakers', 'Skincare & Haircare', 'Books & Learning', 'Gym / Fitness / Personal'],
+        'Trading': ['Prop Firm Challenges / Accounts', 'Cloud EA / VPS Hosting', 'Trading Tools & Data', 'Broker Fees (Withdrawal / Swap)', 'Courses & Research'],
+        'Girlfriend': ['Transport (to/from her)', 'Petrol (driving to her)', 'Data & Airtime', 'Food & Takeaways', 'Outings & Dates', 'Gifts', 'Trips Together'],
+        'Transport & Auto': ['Petrol (General)', 'Car Maintenance / Wash', 'Public Transport / Cab', 'Driving License (Lessons / Tests)', 'Fines / License Disc / Insurance'],
+        'Food & Daily': ['Groceries', 'Eating Out / Fast Food', 'Snacks / Chocolate / Water', 'Coffee & Drinks'],
+        'Lifestyle & Personal': ['Clothes & Sneakers', 'Skincare & Haircare', 'Books & Learning', 'Gym / Fitness / Personal', 'Barber / Haircut', 'Laundry & Cleaning', 'Supplements & Protein', 'Tattoo / Piercing', 'Accessories (Watch / Jewelry)'],
+        'Fragrances': ['Perfume / Cologne', 'Decants & Samples', 'Body Spray / Deodorant', 'Atomizers & Accessories'],
         'Gifts (General)': ['Family', 'Friends', 'Birthdays & Events'],
-        'Health & Emergencies': ['Health / Pharmacy', 'Uncontrollable Emergencies (Charger, Repairs)'],
-        'Subscriptions': ['Spotify Student ($1.30)', 'Cloud EA', 'iCloud / Software']
+        'Health & Emergencies': ['Health / Pharmacy', 'Uncontrollable Emergencies (Charger, Repairs)', 'Doctor / Clinic', 'Dental / Optical'],
+        'Subscriptions': ['Spotify Student ($1.30)', 'Cloud EA', 'iCloud / Software', 'Apps & AI Tools', 'Streaming / Games'],
+        'Data, Airtime & Internet': ['Mobile Data', 'Airtime', 'Home Wi-Fi / Router'],
+        'Education & Study': ['Tuition / Fees', 'Exam / Registration Fees', 'Stationery & Printing', 'Courses & Certificates'],
+        'Tech & Gear': ['Phone / Laptop / Accessories', 'Chargers & Cables', 'Repairs & Screen Protectors', 'Software Licenses'],
+        'Pets': ['Dog Food', 'Vet & Vaccinations', 'Grooming', 'Training & Equipment', 'Treats & Toys'],
+        'Home & Family Farm': ['Household Contribution', 'Farm Feed & Supplies', 'Farm Medicine / Vet', 'Home Items & Repairs'],
+        'Entertainment & Fun': ['Games', 'Movies & Events', 'Hangouts / Drinks'],
+        'Bank & Transaction Fees': ['Bank Charges', 'Mobile Money Send / Cash-out Fees', 'FX / Card Conversion Fees', 'ATM Withdrawal Fees', 'Crypto / Network Fees'],
+        'Travel & Documents': ['Flights / Transport', 'Accommodation', 'Visa / Passport / Documents', 'Travel Spending Money'],
+        'Business & Fund Setup': ['Registration / Legal', 'Accounting / Advisory', 'Licenses & Compliance'],
+        'Giving & Charity': ['Religious Giving', 'Charity / Donations', 'Helping Someone Out'],
+        'Other / Unsorted': ['Miscellaneous', 'Fines & Penalties', 'Lost / Stolen / Scammed']
       },
       income: {
         'Trading': ['Prop Firm Payouts', 'Exness Live Profits'],
-        'Gigs & Hustles': ['Event Bartending & Stock-Take', 'Motsepe / Motshelo Payout', 'Spontaneous / Random Gigs', 'Tech / Freelance Work'],
-        'Other Income': ['Allowance / Support', 'Refunds / Cashback', 'Asset Sale']
+        'Gigs & Hustles': ['Event Bartending & Stock-Take', 'Motsepe / Motshelo Payout', 'Spontaneous / Random Gigs', 'Tech / Freelance Work', 'Tutoring / Teaching'],
+        'Other Income': ['Allowance / Support', 'Refunds / Cashback', 'Asset Sale', 'Gift Received']
+      },
+      // Money you fronted for someone else and expect back. Leaves your account now,
+      // is NOT counted as your spending, and sits on the "To Be Recouped" list until repaid.
+      recoup: {
+        'Family Errand / Task': ['Groceries / Household', 'Transport / Fuel for Errand', 'Bills / Electricity / Airtime', 'Farm Supplies / Feed', 'Medicine / Pharmacy', 'Other Errand'],
+        'Other Reimbursable': ['Gig / Work Expense', 'Group Expense (Split)', 'Other']
       }
     };
 
@@ -812,16 +940,81 @@
       ];
     }
 
-    let state = {
-      onboarded: false,
-      baseCurrency: 'BWP',
-      fxRate: 14.26,
-      accounts: JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS)),
-      categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
-      transactions: [],
-      debts: [],
-      recurring: getDefaultRecurring()
-    };
+    function freshState() {
+      return {
+        schemaVersion: SCHEMA_VERSION,
+        onboarded: false,
+        baseCurrency: 'BWP',
+        fxRate: 14.26,
+        accounts: JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS)),
+        categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
+        transactions: [],
+        debts: [],
+        recurring: getDefaultRecurring(),
+        lastBackup: null
+      };
+    }
+
+    let state = freshState();
+
+    // ==================== SMALL HELPERS ====================
+    function esc(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
+      ));
+    }
+
+    function newId(prefix) {
+      return prefix + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    }
+
+    function convertAmount(amount, from, to) {
+      if (from === to) return amount;
+      if (from === 'USD' && to === 'BWP') return amount * state.fxRate;
+      if (from === 'BWP' && to === 'USD') return amount / state.fxRate;
+      return amount;
+    }
+
+    // ---- Recoup helpers (money you fronted that someone will pay back) ----
+    function recoupRemaining(tx) {
+      return Math.max(0, Number((tx.amount - (tx.recouped || 0)).toFixed(2)));
+    }
+
+    function pendingRecoups() {
+      return state.transactions.filter(t => t.type === 'recoup' && recoupRemaining(t) > 0.005);
+    }
+
+    // ==================== MIGRATION (keeps old saved data working) ====================
+    // Adds any default categories / subcategories that are missing. Never removes or renames
+    // anything you already have, so existing transactions keep matching their categories.
+    function mergeDefaultCategories(cats) {
+      Object.keys(DEFAULT_CATEGORIES).forEach(type => {
+        if (!cats[type] || typeof cats[type] !== 'object') cats[type] = {};
+        Object.entries(DEFAULT_CATEGORIES[type]).forEach(([cat, subs]) => {
+          if (!Array.isArray(cats[type][cat])) cats[type][cat] = [];
+          subs.forEach(sub => {
+            if (!cats[type][cat].includes(sub)) cats[type][cat].push(sub);
+          });
+        });
+      });
+      return cats;
+    }
+
+    function migrateState(s, fromVersion) {
+      ['accounts', 'transactions', 'debts', 'recurring'].forEach(key => {
+        if (!Array.isArray(s[key])) s[key] = [];
+      });
+      if (!s.categories || typeof s.categories !== 'object') s.categories = {};
+      ['expense', 'income', 'recoup'].forEach(type => {
+        if (!s.categories[type] || typeof s.categories[type] !== 'object') s.categories[type] = {};
+      });
+      if (fromVersion < SCHEMA_VERSION) {
+        mergeDefaultCategories(s.categories);
+      }
+      s.schemaVersion = SCHEMA_VERSION;
+      if (!s.lastBackup) s.lastBackup = null;
+      return s;
+    }
 
     let currentTab = 'overview';
     let currentTxType = 'expense';
@@ -839,10 +1032,30 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          state = { ...state, ...parsed };
+          const savedVersion = parsed.schemaVersion || 1;
+
+          // One-time safety copy of the data exactly as it was before this upgrade.
+          if (savedVersion < SCHEMA_VERSION) {
+            try {
+              if (!localStorage.getItem(STORAGE_KEY + '_pre_v2')) {
+                localStorage.setItem(STORAGE_KEY + '_pre_v2', raw);
+              }
+            } catch (e) { /* storage full: carry on, the upgrade itself is additive */ }
+          }
+
+          state = migrateState({ ...state, ...parsed }, savedVersion);
+          if (savedVersion < SCHEMA_VERSION) saveState();
         }
       } catch (e) {
         console.error('Failed to load state', e);
+        // Never let an unreadable save get overwritten by a fresh empty start: set it aside first.
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw && !localStorage.getItem(STORAGE_KEY + '_unreadable')) {
+            localStorage.setItem(STORAGE_KEY + '_unreadable', raw);
+          }
+        } catch (err) { /* nothing more we can do */ }
+        state = freshState();
       }
     }
 
@@ -856,6 +1069,10 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       loadState();
+      // Ask the browser not to evict this app's data when the phone runs low on space.
+      try {
+        if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+      } catch (e) { /* not supported: fine */ }
       const todayStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
       document.getElementById('headerDate').textContent = todayStr;
       document.getElementById('txDate').value = new Date().toISOString().split('T')[0];
@@ -1012,6 +1229,7 @@
       renderDebts();
       renderRecurring();
       renderLedger();
+      renderBackupNotice();
     }
 
     function renderOverviewStats() {
@@ -1062,6 +1280,41 @@
 
       const exnessAcc = state.accounts.find(a => a.id === 'exness');
       document.getElementById('exnessBalVal').textContent = formatMoney(exnessAcc ? exnessAcc.balance : 0, 'USD');
+
+      // Pending recoups: money you fronted that is still owed back to you
+      const pending = pendingRecoups();
+      const strip = document.getElementById('recoupStrip');
+      if (pending.length) {
+        const owed = pending.reduce((sum, t) => sum + toBase(recoupRemaining(t), t.currency), 0);
+        document.getElementById('statRecoupPending').textContent = `${formatMoney(owed, state.baseCurrency)} (${pending.length})`;
+        strip.classList.remove('hidden');
+      } else {
+        strip.classList.add('hidden');
+      }
+    }
+
+    // ==================== BACKUP REMINDER ====================
+    function renderBackupNotice() {
+      const last = state.lastBackup ? new Date(state.lastBackup) : null;
+      const days = last && !isNaN(last.getTime())
+        ? Math.floor((Date.now() - last.getTime()) / 86400000)
+        : null;
+
+      document.getElementById('backupStatus').textContent = days === null
+        ? 'No full backup yet. Your data only lives on this phone.'
+        : (days <= 0 ? 'Last full backup: today.' : `Last full backup: ${days} day${days === 1 ? '' : 's'} ago.`);
+
+      const stale = days === null || days >= 7;
+      const hasData = state.transactions.length >= 3;
+      const notice = document.getElementById('backupNotice');
+      if (stale && hasData) {
+        document.getElementById('backupNoticeText').textContent = days === null
+          ? 'Your data only lives on this phone. Save a backup file so a lost phone or cleared browser cannot wipe it.'
+          : `Your last backup was ${days} days ago. Save a fresh one.`;
+        notice.classList.remove('hidden');
+      } else {
+        notice.classList.add('hidden');
+      }
     }
 
     function renderAccounts() {
@@ -1159,6 +1412,8 @@
     function openTxModal(defaultType = 'expense', preselectAccountId = null) {
       document.getElementById('txAmount').value = '';
       document.getElementById('txNote').value = '';
+      document.getElementById('txRecoupFrom').value = '';
+      document.getElementById('customSubInput').value = '';
       document.getElementById('txDate').value = new Date().toISOString().split('T')[0];
 
       const acctSelect = document.getElementById('txAccount');
@@ -1188,18 +1443,24 @@
       const btnExp = document.getElementById('txTypeExpense');
       const btnInc = document.getElementById('txTypeIncome');
       const btnTrf = document.getElementById('txTypeTransfer');
+      const btnRec = document.getElementById('txTypeRecoup');
 
       btnExp.className = 'py-2 rounded-xl text-muted hover:text-white transition';
       btnInc.className = 'py-2 rounded-xl text-muted hover:text-white transition';
       btnTrf.className = 'py-2 rounded-xl text-muted hover:text-white transition';
+      btnRec.className = 'py-2 rounded-xl text-muted hover:text-white transition';
 
       if (type === 'expense') btnExp.className = 'py-2 rounded-xl bg-loss text-white transition';
       if (type === 'income') btnInc.className = 'py-2 rounded-xl bg-profit text-black font-bold transition';
       if (type === 'transfer') btnTrf.className = 'py-2 rounded-xl bg-white text-black font-bold transition';
+      if (type === 'recoup') btnRec.className = 'py-2 rounded-xl bg-amber-500 text-black font-bold transition';
 
       const toWrap = document.getElementById('txToAccountWrapper');
       const catSec = document.getElementById('txCategorySection');
       const fromLbl = document.getElementById('txFromAccountLabel');
+      const recoupSec = document.getElementById('txRecoupSection');
+
+      recoupSec.classList.toggle('hidden', type !== 'recoup');
 
       if (type === 'transfer') {
         toWrap.classList.remove('hidden');
@@ -1219,7 +1480,7 @@
       catSelect.innerHTML = '';
       const cats = Object.keys(state.categories[currentTxType] || {});
       cats.forEach(c => {
-        catSelect.insertAdjacentHTML('beforeend', `<option value="${c}">${c}</option>`);
+        catSelect.insertAdjacentHTML('beforeend', `<option value="${esc(c)}">${esc(c)}</option>`);
       });
       populateSubcategories();
     }
@@ -1230,23 +1491,46 @@
       subSelect.innerHTML = '';
       const subs = (state.categories[currentTxType] && state.categories[currentTxType][cat]) || ['General'];
       subs.forEach(s => {
-        subSelect.insertAdjacentHTML('beforeend', `<option value="${s}">${s}</option>`);
+        subSelect.insertAdjacentHTML('beforeend', `<option value="${esc(s)}">${esc(s)}</option>`);
       });
     }
 
     function addCustomSubcategory() {
       const input = document.getElementById('customSubInput');
       const newSub = input.value.trim();
-      if (!newSub) return;
+      if (!newSub) return showToast('Type a name first', true);
       const cat = document.getElementById('txCategory').value;
-      if (!state.categories[currentTxType][cat].includes(newSub)) {
-        state.categories[currentTxType][cat].push(newSub);
+      const bucket = state.categories[currentTxType];
+      if (!cat || !bucket || !Array.isArray(bucket[cat])) return showToast('Pick a category first', true);
+      if (!bucket[cat].includes(newSub)) {
+        bucket[cat].push(newSub);
         saveState();
       }
       populateSubcategories();
       document.getElementById('txSubcategory').value = newSub;
       input.value = '';
       showToast(`Added "${newSub}"`);
+    }
+
+    // Create a brand-new top-level category (e.g. "Haircuts") without touching any code
+    function addCustomCategory() {
+      const input = document.getElementById('customSubInput');
+      const name = input.value.trim();
+      if (!name) return showToast('Type a category name first', true);
+      const bucket = state.categories[currentTxType];
+      if (!bucket) return;
+      const existing = Object.keys(bucket).find(c => c.toLowerCase() === name.toLowerCase());
+      const key = existing || name;
+      if (!existing) {
+        bucket[key] = ['General'];
+        saveState();
+      }
+      populateCategories();
+      document.getElementById('txCategory').value = key;
+      populateSubcategories();
+      populateDrilldownSelect();
+      input.value = '';
+      showToast(existing ? `"${key}" already exists` : `Added category "${key}"`);
     }
 
     function onTxAccountChange() {
@@ -1321,11 +1605,13 @@
         const category = document.getElementById('txCategory').value;
         const subcategory = document.getElementById('txSubcategory').value;
 
-        if (currentTxType === 'expense') acc.balance -= amount;
-        else acc.balance += amount;
+        // Expenses and recoups both take money out of the account right now.
+        // Only income puts money in.
+        if (currentTxType === 'income') acc.balance += amount;
+        else acc.balance -= amount;
 
-        state.transactions.unshift({
-          id: 'tx_' + Date.now(),
+        const tx = {
+          id: newId('tx'),
           type: currentTxType,
           amount,
           currency: acc.currency,
@@ -1334,13 +1620,21 @@
           subcategory,
           date,
           note
-        });
+        };
+
+        if (currentTxType === 'recoup') {
+          tx.recoupFrom = document.getElementById('txRecoupFrom').value.trim() || 'Family';
+          tx.recouped = 0;
+          tx.recoupLog = [];
+        }
+
+        state.transactions.unshift(tx);
       }
 
       saveState();
       closeModal('txModal');
       renderAll();
-      showToast('Transaction logged');
+      showToast(currentTxType === 'recoup' ? 'Logged. Added to "To Be Recouped"' : 'Transaction logged');
     }
 
     // ==================== CHARTS (CHART.JS) ====================
@@ -1365,7 +1659,7 @@
 
       const allExpenseCats = Object.keys(state.categories.expense);
       allExpenseCats.forEach(cat => {
-        sel.insertAdjacentHTML('beforeend', `<option value="${cat}">${cat}</option>`);
+        sel.insertAdjacentHTML('beforeend', `<option value="${esc(cat)}">${esc(cat)}</option>`);
       });
 
       if (currentVal && allExpenseCats.includes(currentVal)) {
@@ -1754,6 +2048,119 @@
       document.getElementById('summaryLentOut').textContent = formatMoney(lentTotal, state.baseCurrency);
       document.getElementById('summaryBorrowed').textContent = formatMoney(borrowedTotal, state.baseCurrency);
       document.getElementById('summaryMotshelo').textContent = formatMoney(motsheloTotal, state.baseCurrency);
+
+      renderRecoups();
+    }
+
+    // ==================== TO BE RECOUPED (family errands / tasks) ====================
+    function renderRecoups() {
+      const listEl = document.getElementById('recoupList');
+      const totalEl = document.getElementById('recoupPendingTotal');
+      const pending = pendingRecoups();
+      let owed = 0;
+      listEl.innerHTML = '';
+
+      pending.forEach(tx => {
+        const left = recoupRemaining(tx);
+        owed += toBase(left, tx.currency);
+        const partial = (tx.recouped || 0) > 0;
+        const detail = [
+          tx.date,
+          tx.note ? esc(tx.note) : '',
+          partial ? `got ${formatMoney(tx.recouped, tx.currency)} of ${formatMoney(tx.amount, tx.currency)}` : ''
+        ].filter(Boolean).join(' • ');
+
+        listEl.insertAdjacentHTML('beforeend', `
+          <div class="bg-surface border border-border rounded-2xl p-3 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-white truncate">${esc(tx.recoupFrom || 'Family')} • ${esc(tx.subcategory || tx.category)}</div>
+              <div class="text-[11px] text-muted truncate">${detail}</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-mono text-xs font-bold text-amber-400">${formatMoney(left, tx.currency)}</span>
+              <button onclick="openRecoupModal('${tx.id}')" class="px-2.5 py-1 rounded-lg bg-white text-black font-semibold text-[11px] hover:bg-neutral-200 transition">Paid Back</button>
+            </div>
+          </div>
+        `);
+      });
+
+      if (!pending.length) {
+        listEl.innerHTML = '<div class="text-xs text-muted font-mono py-2">Nothing waiting to be paid back.</div>';
+      }
+      totalEl.textContent = formatMoney(owed, state.baseCurrency);
+    }
+
+    let recoupTargetId = null;
+
+    function openRecoupModal(id) {
+      const tx = state.transactions.find(t => t.id === id);
+      if (!tx || tx.type !== 'recoup') return;
+      const left = recoupRemaining(tx);
+      if (left <= 0.005) return showToast('Already fully paid back', true);
+      recoupTargetId = id;
+
+      document.getElementById('recoupModalInfo').textContent =
+        `${tx.recoupFrom || 'Family'} • ${tx.subcategory || tx.category} • ${formatMoney(left, tx.currency)} still owed (of ${formatMoney(tx.amount, tx.currency)})`;
+      document.getElementById('recoupSymbol').textContent = tx.currency === 'BWP' ? 'P' : '$';
+      document.getElementById('recoupAmount').value = left;
+      document.getElementById('recoupDate').value = new Date().toISOString().split('T')[0];
+
+      const sel = document.getElementById('recoupAccount');
+      sel.innerHTML = '';
+      state.accounts.forEach(acc => {
+        sel.insertAdjacentHTML('beforeend', `<option value="${esc(acc.id)}">${esc(acc.name)} (${acc.currency})</option>`);
+      });
+      if (state.accounts.some(a => a.id === tx.accountId)) sel.value = tx.accountId;
+
+      document.getElementById('recoupModal').classList.remove('hidden');
+    }
+
+    function submitRecoup(e) {
+      e.preventDefault();
+      const tx = state.transactions.find(t => t.id === recoupTargetId);
+      if (!tx) return closeModal('recoupModal');
+
+      const left = recoupRemaining(tx);
+      const amt = parseFloat(document.getElementById('recoupAmount').value);
+      if (!amt || amt <= 0) return showToast('Enter a valid amount', true);
+      if (amt > left + 0.005) return showToast(`Only ${formatMoney(left, tx.currency)} is still owed`, true);
+
+      const acc = state.accounts.find(a => a.id === document.getElementById('recoupAccount').value);
+      if (!acc) return showToast('Pick an account', true);
+
+      // If they paid back the full remainder (within a cent), settle it exactly.
+      const paid = Math.abs(amt - left) < 0.005 ? left : amt;
+      const credited = convertAmount(paid, tx.currency, acc.currency);
+      acc.balance += credited;
+
+      tx.recouped = Number(((tx.recouped || 0) + paid).toFixed(2));
+      if (!Array.isArray(tx.recoupLog)) tx.recoupLog = [];
+      tx.recoupLog.push({
+        date: document.getElementById('recoupDate').value,
+        amount: paid,
+        accountId: acc.id,
+        credited
+      });
+
+      saveState();
+      closeModal('recoupModal');
+      renderAll();
+      showToast(recoupRemaining(tx) > 0.005
+        ? `Recorded. ${formatMoney(recoupRemaining(tx), tx.currency)} still owed`
+        : 'Fully paid back');
+    }
+
+    // Reverse the most recent "paid back" entry (for a mis-tap)
+    function undoLastRecoup(id) {
+      const tx = state.transactions.find(t => t.id === id);
+      if (!tx || !Array.isArray(tx.recoupLog) || !tx.recoupLog.length) return;
+      const entry = tx.recoupLog.pop();
+      const acc = state.accounts.find(a => a.id === entry.accountId);
+      if (acc) acc.balance -= entry.credited;
+      tx.recouped = Math.max(0, Number(((tx.recouped || 0) - entry.amount).toFixed(2)));
+      saveState();
+      renderAll();
+      showToast('Payment undone');
     }
 
     // ==================== RECURRING & SUBSCRIPTIONS ====================
@@ -1883,15 +2290,16 @@
       const pillsEl = document.getElementById('ledgerCategoryPills');
       const allCats = ['All', ...new Set([
         ...Object.keys(state.categories.expense),
-        ...Object.keys(state.categories.income)
+        ...Object.keys(state.categories.income),
+        ...Object.keys(state.categories.recoup || {})
       ])];
 
       pillsEl.innerHTML = allCats.map(cat => `
-        <button onclick="setLedgerCatFilter('${cat}')" class="px-3 py-1 rounded-full text-[11px] font-mono shrink-0 border transition ${
+        <button data-cat="${esc(cat)}" onclick="setLedgerCatFilter(this.dataset.cat)" class="px-3 py-1 rounded-full text-[11px] font-mono shrink-0 border transition ${
           ledgerCatFilter === cat
             ? 'bg-white text-black border-white font-semibold'
             : 'bg-card text-muted border-border hover:text-white'
-        }">${cat}</button>
+        }">${esc(cat)}</button>
       `).join('');
 
       const query = (document.getElementById('ledgerSearch').value || '').toLowerCase();
@@ -1918,18 +2326,37 @@
         const acc = state.accounts.find(a => a.id === tx.accountId);
         const isInc = tx.type === 'income';
         const isExp = tx.type === 'expense';
-        const colorCls = isInc ? 'text-profit' : (isExp ? 'text-loss' : 'text-white');
-        const sign = isInc ? '+' : (isExp ? '-' : '⇄ ');
+        const isRec = tx.type === 'recoup';
+        const colorCls = isInc ? 'text-profit' : (isExp ? 'text-loss' : (isRec ? 'text-amber-400' : 'text-white'));
+        const sign = isInc ? '+' : (isExp ? '-' : (isRec ? '↺ ' : '⇄ '));
+
+        // Recoup status badge + quick actions
+        let recoupBadge = '';
+        let recoupActions = '';
+        if (isRec) {
+          const left = recoupRemaining(tx);
+          const who = esc(tx.recoupFrom || 'Family');
+          recoupBadge = left > 0.005
+            ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 text-[10px] font-mono shrink-0">${who} owes ${formatMoney(left, tx.currency)}</span>`
+            : `<span class="px-1.5 py-0.5 rounded bg-profit/15 text-profit text-[10px] font-mono shrink-0">Recouped ✓</span>`;
+          if (left > 0.005) {
+            recoupActions += `<button onclick="openRecoupModal('${tx.id}')" class="text-[10px] font-mono text-amber-400 hover:underline">Paid back</button>`;
+          }
+          if (Array.isArray(tx.recoupLog) && tx.recoupLog.length) {
+            recoupActions += `<button onclick="undoLastRecoup('${tx.id}')" class="text-[10px] font-mono text-muted hover:text-white">undo</button>`;
+          }
+        }
 
         listEl.insertAdjacentHTML('beforeend', `
           <div class="bg-card border border-border rounded-2xl p-3.5 flex items-center justify-between gap-3">
             <div class="min-w-0">
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-semibold text-white truncate">${tx.subcategory || tx.category}</span>
-                <span class="px-1.5 py-0.5 rounded bg-elevated text-[10px] font-mono text-muted">${tx.category}</span>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-semibold text-white truncate">${esc(tx.subcategory || tx.category)}</span>
+                <span class="px-1.5 py-0.5 rounded bg-elevated text-[10px] font-mono text-muted">${esc(tx.category)}</span>
+                ${recoupBadge}
               </div>
               <div class="text-[11px] text-muted mt-0.5 truncate">
-                ${tx.date} • ${acc ? acc.name : 'Account'}${tx.note ? ' • ' + tx.note : ''}
+                ${esc(tx.date)} • ${acc ? esc(acc.name) : 'Account'}${tx.note ? ' • ' + esc(tx.note) : ''}
               </div>
             </div>
             <div class="flex items-center gap-2.5 shrink-0">
@@ -1940,6 +2367,7 @@
                 ${tx.type === 'transfer' && tx.toCurrency !== tx.currency
                   ? `<div class="text-[10px] font-mono text-muted">→ ${formatMoney(tx.creditAmount, tx.toCurrency)}</div>`
                   : ''}
+                ${recoupActions ? `<div class="flex items-center justify-end gap-2 mt-0.5">${recoupActions}</div>` : ''}
               </div>
               <button onclick="deleteTransaction('${tx.id}')" class="text-muted hover:text-loss text-xs p-1" title="Delete">✕</button>
             </div>
@@ -1958,16 +2386,26 @@
       if (idx === -1) return;
       const tx = state.transactions[idx];
 
-      // Revert account balance
+      // Revert account balance.
+      // Rows brought in from a CSV (noBalance) never changed a balance, so there is nothing to revert.
       const acc = state.accounts.find(a => a.id === tx.accountId);
-      if (acc) {
+      if (acc && !tx.noBalance) {
         if (tx.type === 'expense') acc.balance += tx.amount;
         if (tx.type === 'income') acc.balance -= tx.amount;
+        if (tx.type === 'recoup') acc.balance += tx.amount;
         if (tx.type === 'transfer') {
           acc.balance += tx.amount;
           const toAcc = state.accounts.find(a => a.id === tx.toAccountId);
           if (toAcc) toAcc.balance -= tx.creditAmount;
         }
+      }
+
+      // A recoup that was already (partly) paid back also credited money: take that back out too.
+      if (tx.type === 'recoup' && Array.isArray(tx.recoupLog)) {
+        tx.recoupLog.forEach(p => {
+          const payAcc = state.accounts.find(a => a.id === p.accountId);
+          if (payAcc) payAcc.balance -= p.credited;
+        });
       }
 
       state.transactions.splice(idx, 1);
@@ -1976,53 +2414,348 @@
       showToast('Transaction deleted & balance reverted');
     }
 
-    function exportCSV() {
-      const headers = ['Date', 'Type', 'Category', 'Subcategory', 'Account', 'Amount', 'Currency', 'Note'];
-      const rows = state.transactions.map(tx => {
-        const acc = state.accounts.find(a => a.id === tx.accountId);
-        return [
-          tx.date,
-          tx.type,
-          `"${tx.category}"`,
-          `"${tx.subcategory}"`,
-          `"${acc ? acc.name : ''}"`,
-          tx.amount,
-          tx.currency,
-          `"${(tx.note || '').replace(/"/g, '""')}"`
-        ].join(',');
-      });
-
-      const csv = [headers.join(','), ...rows].join('\n');
-      downloadFile(csv, `ledger_export_${new Date().toISOString().split('T')[0]}.csv`, 'text/csv');
+    // ==================== EXPORT / IMPORT ====================
+    function todayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
-    function exportJSON() {
-      downloadFile(JSON.stringify(state, null, 2), `ledger_backup_${new Date().toISOString().split('T')[0]}.json`, 'application/json');
+    function csvCell(value) {
+      const s = String(value ?? '');
+      return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }
+
+    // "Entry ID" is deliberately last: a CSV that starts with the letters ID makes Excel think it is a SYLK file.
+    const CSV_HEADERS = [
+      'Date', 'Type', 'Category', 'Subcategory', 'Account', 'Amount', 'Currency', 'Note',
+      'To Account', 'Credited Amount', 'Credited Currency',
+      'Recoup From', 'Recouped So Far', 'Recoup Status', 'Entry ID'
+    ];
+
+    function exportCSV() {
+      if (!state.transactions.length) return showToast('Nothing to export yet', true);
+
+      const rows = state.transactions.map(tx => {
+        const acc = state.accounts.find(a => a.id === tx.accountId);
+        const toAcc = state.accounts.find(a => a.id === tx.toAccountId);
+        const isTransfer = tx.type === 'transfer';
+        const isRecoup = tx.type === 'recoup';
+        return [
+          tx.date, tx.type, tx.category, tx.subcategory, acc ? acc.name : '', tx.amount, tx.currency, tx.note || '',
+          isTransfer && toAcc ? toAcc.name : '',
+          isTransfer ? tx.creditAmount : '',
+          isTransfer ? tx.toCurrency : '',
+          isRecoup ? (tx.recoupFrom || '') : '',
+          isRecoup ? (tx.recouped || 0) : '',
+          isRecoup ? (recoupRemaining(tx) > 0.005 ? 'Pending' : 'Recouped') : '',
+          tx.id
+        ].map(csvCell).join(',');
+      });
+
+      // The leading BOM makes Excel read the file as UTF-8 so symbols such as the transfer arrow survive.
+      const csv = '\uFEFF' + [CSV_HEADERS.join(','), ...rows].join('\r\n');
+      downloadFile(csv, `ledger_export_${todayStr()}.csv`, 'text/csv').then(ok => {
+        if (ok) showToast(`Exported ${state.transactions.length} transactions`);
+      });
+    }
+
+    async function exportJSON() {
+      const previous = state.lastBackup;
+      state.lastBackup = new Date().toISOString(); // recorded inside the file as well
+      const ok = await downloadFile(JSON.stringify(state, null, 2), `ledger_backup_${todayStr()}.json`, 'application/json');
+      if (ok) {
+        saveState();
+        renderBackupNotice();
+        showToast('Backup saved. Keep the file somewhere safe');
+      } else {
+        state.lastBackup = previous;
+      }
     }
 
     function importJSON(event) {
-      const file = event.target.files[0];
+      const input = event.target;
+      const file = input.files[0];
       if (!file) return;
       const reader = new FileReader();
+      reader.onerror = () => { showToast('Could not read that file', true); input.value = ''; };
       reader.onload = function(e) {
         try {
           const imported = JSON.parse(e.target.result);
-          if (imported.accounts && imported.transactions) {
-            state = imported;
-            saveState();
-            renderAll();
-            showToast('Backup restored successfully');
-          } else {
-            showToast('Invalid backup file', true);
+          if (!imported || !Array.isArray(imported.accounts) || !Array.isArray(imported.transactions)) {
+            showToast('That is not a Ledger backup file', true);
+            return;
           }
+          const proceed = confirm(
+            'Restore this backup?\n\nIt will REPLACE everything currently in the app.\n' +
+            `• In the app now: ${state.transactions.length} transactions\n` +
+            `• In the backup: ${imported.transactions.length} transactions`
+          );
+          if (!proceed) return;
+
+          // Keep a copy of whatever is being replaced, just in case.
+          try { localStorage.setItem(STORAGE_KEY + '_before_restore', JSON.stringify(state)); } catch (err) { /* ignore */ }
+
+          state = migrateState({ ...freshState(), ...imported, onboarded: true }, imported.schemaVersion || 1);
+          saveState();
+          document.getElementById('onboardingModal').classList.add('hidden');
+          renderAll();
+          showToast('Backup restored');
         } catch (err) {
-          showToast('Failed to parse JSON', true);
+          console.error(err);
+          showToast('Could not read that backup file', true);
+        } finally {
+          input.value = '';
         }
       };
       reader.readAsText(file);
     }
 
-    function downloadFile(content, filename, mimeType) {
+    // ---- CSV import (history only: it never changes account balances) ----
+    function parseCSV(text, delim = ',') {
+      if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+      const rows = [];
+      let row = [];
+      let cell = '';
+      let inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (inQuotes) {
+          if (c === '"') {
+            if (text[i + 1] === '"') { cell += '"'; i++; } else { inQuotes = false; }
+          } else {
+            cell += c;
+          }
+        } else if (c === '"') {
+          inQuotes = true;
+        } else if (c === delim) {
+          row.push(cell); cell = '';
+        } else if (c === '\n' || c === '\r') {
+          if (c === '\r' && text[i + 1] === '\n') i++;
+          row.push(cell); rows.push(row); row = []; cell = '';
+        } else {
+          cell += c;
+        }
+      }
+      if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+      return rows.filter(r => r.some(x => String(x).trim() !== ''));
+    }
+
+    // Decide whether 05/06/2026 style dates are day-first (Botswana default) or month-first,
+    // by looking for any date in the file where one of the two numbers is above 12.
+    function detectDayFirst(values) {
+      let dayFirst = null;
+      values.forEach(v => {
+        const m = String(v || '').trim().match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/);
+        if (!m) return;
+        if (+m[1] > 12) dayFirst = true;
+        else if (+m[2] > 12 && dayFirst === null) dayFirst = false;
+      });
+      return dayFirst === null ? true : dayFirst;
+    }
+
+    function normalizeDate(value, dayFirst = true) {
+      const v = String(value || '').trim();
+      const pad = n => String(n).padStart(2, '0');
+      let y, m, d, match;
+      if ((match = v.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))) {
+        y = +match[1]; m = +match[2]; d = +match[3];
+      } else if ((match = v.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/))) {
+        y = +match[3];
+        if (dayFirst) { d = +match[1]; m = +match[2]; } else { m = +match[1]; d = +match[2]; }
+      } else {
+        return null;
+      }
+      if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+      return `${y}-${pad(m)}-${pad(d)}`;
+    }
+
+    // Reads "1,200.50", "1 200,50" (semicolon-separated files from European-style spreadsheets), "P 45" etc.
+    function parseAmount(raw, delim) {
+      let s = String(raw || '').replace(/[^\d.,\-]/g, '');
+      if (delim === ';' && /,\d{1,2}$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
+      else s = s.replace(/,/g, '');
+      return Math.abs(parseFloat(s));
+    }
+
+    function importCSV(event) {
+      const input = event.target;
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onerror = () => { showToast('Could not read that file', true); input.value = ''; };
+      reader.onload = function(e) {
+        try {
+          runCsvImport(String(e.target.result));
+        } catch (err) {
+          console.error(err);
+          showToast('Could not read that CSV', true);
+        } finally {
+          input.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function runCsvImport(text) {
+      const firstLine = text.replace(/^\uFEFF/, '').split(/\r?\n/)[0] || '';
+      const delim = firstLine.split(';').length > firstLine.split(',').length ? ';' : ','; // some Excel locales use ;
+      const rows = parseCSV(text, delim);
+      if (rows.length < 2) return showToast('That CSV has no transactions', true);
+
+      const header = rows[0].map(h => String(h).trim().toLowerCase());
+      const col = name => header.indexOf(name);
+      // Keyed by the exact (lower-case) header names, which is what get() is called with below.
+      const idx = {};
+      ['date', 'type', 'category', 'subcategory', 'account', 'amount', 'currency', 'note',
+       'to account', 'credited amount', 'credited currency',
+       'recoup from', 'recouped so far', 'recoup status', 'entry id']
+        .forEach(name => { idx[name] = col(name); });
+      if (idx['date'] < 0 || idx['type'] < 0 || idx['amount'] < 0) {
+        return showToast('CSV needs Date, Type and Amount columns', true);
+      }
+      const get = (r, key) => (idx[key] >= 0 ? String(r[idx[key]] ?? '').trim() : '');
+
+      const dayFirst = detectDayFirst(rows.slice(1).map(r => get(r, 'date')));
+      let newAccounts = 0;
+
+      const findOrCreateAccount = (name, currency) => {
+        const wanted = (name || '').trim().toLowerCase();
+        if (wanted) {
+          const found = state.accounts.find(a => a.name.trim().toLowerCase() === wanted);
+          if (found) return found;
+          const created = {
+            id: 'acc_imp_' + wanted.replace(/[^a-z0-9]+/g, '_') + '_' + Math.random().toString(36).slice(2, 5),
+            name: name.trim(), type: 'Imported', currency: currency === 'USD' ? 'USD' : 'BWP', balance: 0, core: false
+          };
+          state.accounts.push(created);
+          newAccounts++;
+          return created;
+        }
+        return state.accounts.find(a => a.currency === currency) || state.accounts[0];
+      };
+
+      // Already-present entries (matched by id, then by an identical date/amount/category/note signature)
+      const sigOf = (date, type, amount, currency, cat, sub, note, accName) =>
+        [date, type, Number(amount).toFixed(2), currency, cat, sub, note, accName].join('|').toLowerCase();
+      const existingIds = new Set(state.transactions.map(t => t.id));
+      const sigCounts = new Map();
+      state.transactions.forEach(t => {
+        const a = state.accounts.find(x => x.id === t.accountId);
+        const s = sigOf(t.date, t.type, t.amount, t.currency, t.category, t.subcategory, t.note || '', a ? a.name : '');
+        sigCounts.set(s, (sigCounts.get(s) || 0) + 1);
+      });
+
+      const fileIds = new Set();
+      const added = [];
+      let dupes = 0;
+      let skipped = 0;
+
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i];
+        let type = get(r, 'type').toLowerCase();
+        if (type === 'to recoup' || type === 'to be recouped') type = 'recoup';
+        const date = normalizeDate(get(r, 'date'), dayFirst);
+        const amount = parseAmount(get(r, 'amount'), delim);
+
+        if (!['expense', 'income', 'transfer', 'recoup'].includes(type) || !date || !(amount > 0)) {
+          skipped++;
+          continue;
+        }
+
+        const rowCurrency = get(r, 'currency').toUpperCase();
+        const accName = get(r, 'account');
+        const acc = findOrCreateAccount(accName, rowCurrency);
+        const currency = (rowCurrency === 'BWP' || rowCurrency === 'USD') ? rowCurrency : acc.currency;
+        const note = get(r, 'note');
+
+        let category = get(r, 'category');
+        let sub = get(r, 'subcategory');
+        if (type !== 'transfer') {
+          if (!category) category = type === 'income' ? 'Other Income' : (type === 'recoup' ? 'Other Reimbursable' : 'Other / Unsorted');
+          if (!sub) sub = 'General';
+        }
+
+        const entryId = get(r, 'entry id');
+        const sig = sigOf(date, type, amount, currency, type === 'transfer' ? 'Transfer' : category, sub, note, acc.name);
+        const left = sigCounts.get(sig) || 0;
+        if ((entryId && existingIds.has(entryId)) || left > 0) {
+          if (!(entryId && existingIds.has(entryId)) && left > 0) sigCounts.set(sig, left - 1);
+          dupes++;
+          continue;
+        }
+
+        const tx = {
+          id: (entryId && !fileIds.has(entryId)) ? entryId : newId('tx'),
+          type, amount, currency,
+          accountId: acc.id,
+          category: type === 'transfer' ? 'Transfer' : category,
+          subcategory: sub,
+          date, note,
+          noBalance: true // history only: this row never touched a balance on this device
+        };
+        fileIds.add(tx.id);
+
+        if (type !== 'transfer') {
+          const bucket = state.categories[type];
+          if (!Array.isArray(bucket[category])) bucket[category] = [];
+          if (!bucket[category].includes(sub)) bucket[category].push(sub);
+        } else {
+          const toName = get(r, 'to account') || (sub.split('→')[1] || '').trim();
+          const toCurrencyRaw = get(r, 'credited currency').toUpperCase();
+          const toAcc = findOrCreateAccount(toName, toCurrencyRaw || currency);
+          tx.toAccountId = toAcc.id;
+          tx.toCurrency = (toCurrencyRaw === 'BWP' || toCurrencyRaw === 'USD') ? toCurrencyRaw : toAcc.currency;
+          const credited = parseAmount(get(r, 'credited amount'), delim);
+          tx.creditAmount = credited > 0 ? credited : convertAmount(amount, currency, tx.toCurrency);
+          if (!sub) tx.subcategory = `${acc.name} → ${toAcc.name}`;
+        }
+
+        if (type === 'recoup') {
+          tx.recoupFrom = get(r, 'recoup from') || 'Family';
+          let got = parseAmount(get(r, 'recouped so far'), delim) || 0;
+          if (get(r, 'recoup status').toLowerCase() === 'recouped') got = amount;
+          tx.recouped = Math.min(amount, Math.max(0, got));
+          tx.recoupLog = [];
+        }
+
+        added.push(tx);
+      }
+
+      if (!added.length) {
+        return showToast(`Nothing new to import (${dupes} already here${skipped ? `, ${skipped} unreadable` : ''})`, true);
+      }
+
+      state.transactions = [...added, ...state.transactions].sort((a, b) => b.date.localeCompare(a.date));
+      saveState();
+      renderAll();
+
+      const extras = [];
+      if (dupes) extras.push(`${dupes} already here`);
+      if (skipped) extras.push(`${skipped} skipped`);
+      if (newAccounts) extras.push(`${newAccounts} new account${newAccounts === 1 ? '' : 's'} at 0 balance`);
+      showToast(`Imported ${added.length}. Balances unchanged${extras.length ? ' • ' + extras.join(', ') : ''}`);
+    }
+
+    // On phones the share sheet is the most dependable way to get a file out of a web app
+    // (Save to Files, WhatsApp, email, Drive). On a computer it is a normal download.
+    // Resolves true when the file was handed over, false if the person closed the share sheet.
+    async function downloadFile(content, filename, mimeType) {
+      try {
+        const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        if (isTouch && navigator.canShare && navigator.share) {
+          for (const type of [mimeType, 'text/plain']) {
+            const file = new File([content], filename, { type });
+            if (navigator.canShare({ files: [file] })) {
+              await navigator.share({ files: [file], title: filename });
+              return true;
+            }
+          }
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return false;
+        // Anything else: fall through to a normal download.
+      }
+
       const blob = new Blob([content], { type: mimeType });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -2031,11 +2764,18 @@
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      return true;
     }
 
     function resetAllData() {
-      localStorage.removeItem(STORAGE_KEY);
+      const ok = confirm(
+        'Erase ALL Ledger data on this device?\n\nThis cannot be undone. ' +
+        'If you want to keep your data, tap Cancel and use Full Backup first.'
+      );
+      if (!ok) return;
+      [STORAGE_KEY, STORAGE_KEY + '_pre_v2', STORAGE_KEY + '_before_restore', STORAGE_KEY + '_unreadable']
+        .forEach(key => localStorage.removeItem(key));
       location.reload();
     }
   </script>
