@@ -200,6 +200,11 @@
         </div>
       </div>
     </div>
+
+    <!-- Shown only while the phone has no internet -->
+    <div id="offlineBanner" class="hidden bg-amber-500/10 border-t border-amber-500/30 text-amber-300 text-[11px] font-mono text-center py-1 px-4">
+      Offline. Entries are saved on this phone.
+    </div>
   </header>
 
   <!-- MAIN CONTENT CONTAINER -->
@@ -462,6 +467,7 @@
         <div>
           <h3 class="text-sm font-semibold">Backup & Export</h3>
           <p id="backupStatus" class="text-[11px] text-muted">No full backup yet.</p>
+          <p id="offlineStatus" class="text-[11px] text-muted mt-0.5">Offline mode: checking…</p>
         </div>
         <div class="grid grid-cols-2 gap-2 text-xs font-medium">
           <button onclick="exportJSON()" class="py-2.5 rounded-xl bg-white text-black font-semibold hover:bg-neutral-200 transition">Full Backup (.json)</button>
@@ -542,12 +548,18 @@
   <div id="txModal" class="fixed inset-0 z-50 bg-void/85 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-card border border-border w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
-        <h3 class="text-base font-bold tracking-tight">Log Transaction</h3>
+        <h3 id="txModalTitle" class="text-base font-bold tracking-tight">Log Transaction</h3>
         <button onclick="closeModal('txModal')" class="w-8 h-8 rounded-full bg-elevated text-muted hover:text-white flex items-center justify-center">✕</button>
       </div>
 
+      <!-- Shown instead of the type switcher when editing an existing entry -->
+      <div id="txEditBanner" class="hidden mb-4 bg-surface border border-border rounded-2xl px-3.5 py-2.5">
+        <div id="txEditBannerTitle" class="text-xs font-semibold text-white"></div>
+        <div id="txEditBannerHint" class="text-[11px] text-muted leading-relaxed mt-0.5"></div>
+      </div>
+
       <!-- Transaction Type Switcher -->
-      <div class="grid grid-cols-4 gap-1 bg-surface border border-border p-1 rounded-2xl mb-4 text-[11px] font-semibold">
+      <div id="txTypeSwitcher" class="grid grid-cols-4 gap-1 bg-surface border border-border p-1 rounded-2xl mb-4 text-[11px] font-semibold">
         <button type="button" onclick="setTxType('expense')" id="txTypeExpense" class="py-2 rounded-xl bg-loss text-white transition">Expense</button>
         <button type="button" onclick="setTxType('income')" id="txTypeIncome" class="py-2 rounded-xl text-muted hover:text-white transition">Income</button>
         <button type="button" onclick="setTxType('transfer')" id="txTypeTransfer" class="py-2 rounded-xl text-muted hover:text-white transition">Transfer</button>
@@ -629,7 +641,7 @@
           </div>
         </div>
 
-        <button type="submit" class="w-full py-3.5 rounded-2xl bg-white text-black font-semibold text-sm hover:bg-neutral-200 active:scale-[0.99] transition mt-2">
+        <button id="txSubmitBtn" type="submit" class="w-full py-3.5 rounded-2xl bg-white text-black font-semibold text-sm hover:bg-neutral-200 active:scale-[0.99] transition mt-2">
           Save Entry
         </button>
       </form>
@@ -1018,6 +1030,7 @@
 
     let currentTab = 'overview';
     let currentTxType = 'expense';
+    let editingTxId = null; // set while the transaction form is editing an existing entry
     let lineChartMode = 'daily';
     let selectedAccountId = null;
     let ledgerCatFilter = 'All';
@@ -1082,7 +1095,68 @@
       } else {
         renderAll();
       }
+
+      setupOffline();
     });
+
+    // ==================== OFFLINE SUPPORT ====================
+    // Entries are always saved on the phone, so logging never needs internet. What does need internet is
+    // opening the app itself. sw.js (next to index.html) keeps a copy of the page and its libraries so the
+    // app opens with no signal. Whenever there IS signal, the newest version of the page is used.
+    function updateOnlineBanner() {
+      document.getElementById('offlineBanner').classList.toggle('hidden', navigator.onLine !== false);
+    }
+
+    function setOfflineStatus(kind) {
+      const el = document.getElementById('offlineStatus');
+      if (!el) return;
+      const states = {
+        ready: ['Offline mode: ready ✓ The app opens and logs with no internet.', 'text-profit'],
+        pending: ['Offline mode: not ready yet. Open the app once while online (Wi-Fi or data).', 'text-amber-400'],
+        checking: ['Offline mode: setting up…', 'text-muted'],
+        unsupported: ['Offline mode: not available in this browser.', 'text-muted']
+      };
+      const [text, cls] = states[kind] || states.checking;
+      el.textContent = text;
+      el.className = `text-[11px] mt-0.5 ${cls}`;
+    }
+
+    async function offlineCopyReady(scope) {
+      try { return !!(await caches.match(scope + '__offline-ready')); } catch (e) { return false; }
+    }
+
+    async function setupOffline() {
+      updateOnlineBanner();
+      window.addEventListener('online', updateOnlineBanner);
+      window.addEventListener('offline', updateOnlineBanner);
+
+      if (!('serviceWorker' in navigator) || !('caches' in window) || !window.isSecureContext) {
+        return setOfflineStatus('unsupported');
+      }
+      // If a saved copy already exists, say so straight away instead of flashing "setting up".
+      const scope = new URL('./', location.href).href;
+      setOfflineStatus((await offlineCopyReady(scope)) ? 'ready' : 'checking');
+      try {
+        await navigator.serviceWorker.register('sw.js');
+        const reg = await navigator.serviceWorker.ready;
+
+        // Tell the worker which outside libraries (Tailwind, Chart.js, fonts) this page needs, so it keeps a copy.
+        const libs = [...document.querySelectorAll('script[src], link[rel="stylesheet"][href]')]
+          .map(el => ({ url: el.src || el.href, cors: el.crossOrigin !== null }))
+          .filter(item => { try { return new URL(item.url).origin !== location.origin; } catch (e) { return false; } });
+        if (reg.active) reg.active.postMessage({ type: 'precache', urls: libs });
+
+        for (let i = 0; i < 20; i++) {
+          if (await offlineCopyReady(reg.scope)) return setOfflineStatus('ready');
+          await new Promise(r => setTimeout(r, 1000));
+        }
+        setOfflineStatus('pending');
+      } catch (err) {
+        console.warn('Offline mode check failed', err);
+        if (await offlineCopyReady(scope)) return setOfflineStatus('ready');
+        setOfflineStatus(navigator.onLine === false ? 'pending' : 'unsupported');
+      }
+    }
 
     // ==================== ONBOARDING ====================
     function initOnboarding() {
@@ -1193,6 +1267,7 @@
 
     function closeModal(id) {
       document.getElementById(id).classList.add('hidden');
+      if (id === 'txModal') editingTxId = null; // closing the form also cancels any edit in progress
     }
 
     function showToast(msg, isError = false) {
@@ -1409,23 +1484,51 @@
     }
 
     // ==================== QUICK LOG TRANSACTION MODAL ====================
+    function fillTxAccountSelects() {
+      const acctSelect = document.getElementById('txAccount');
+      const toAcctSelect = document.getElementById('txToAccount');
+      acctSelect.innerHTML = '';
+      toAcctSelect.innerHTML = '';
+      state.accounts.forEach(acc => {
+        const opt = `<option value="${esc(acc.id)}">${esc(acc.name)} (${acc.currency} • ${formatMoney(acc.balance, acc.currency)})</option>`;
+        acctSelect.insertAdjacentHTML('beforeend', opt);
+        toAcctSelect.insertAdjacentHTML('beforeend', opt);
+      });
+    }
+
+    // Switch the shared transaction form between "Log" and "Edit" looks.
+    function setTxModalMode(tx) {
+      const editing = !!tx;
+      document.getElementById('txModalTitle').textContent = editing ? 'Edit Transaction' : 'Log Transaction';
+      document.getElementById('txSubmitBtn').textContent = editing ? 'Save Changes' : 'Save Entry';
+      document.getElementById('txTypeSwitcher').classList.toggle('hidden', editing);
+      const banner = document.getElementById('txEditBanner');
+      banner.classList.toggle('hidden', !editing);
+      if (!editing) return;
+
+      const labels = { expense: 'Expense', income: 'Income', transfer: 'Transfer', recoup: 'Recoup (to be paid back)' };
+      document.getElementById('txEditBannerTitle').textContent = `Editing ${labels[tx.type] || 'entry'} from ${tx.date}`;
+
+      const hints = ['Balances are corrected automatically when you save.'];
+      if (tx.noBalance) hints[0] = 'This entry came from a CSV import, so changing it will not move any balance.';
+      if (tx.type === 'recoup' && (tx.recouped || 0) > 0) {
+        hints.push(`${formatMoney(tx.recouped, tx.currency)} has already been paid back, so the amount can't go below that.`);
+      }
+      document.getElementById('txEditBannerHint').textContent = hints.join(' ');
+    }
+
     function openTxModal(defaultType = 'expense', preselectAccountId = null) {
+      editingTxId = null;
+      setTxModalMode(null);
       document.getElementById('txAmount').value = '';
       document.getElementById('txNote').value = '';
       document.getElementById('txRecoupFrom').value = '';
       document.getElementById('customSubInput').value = '';
       document.getElementById('txDate').value = new Date().toISOString().split('T')[0];
 
+      fillTxAccountSelects();
       const acctSelect = document.getElementById('txAccount');
       const toAcctSelect = document.getElementById('txToAccount');
-      acctSelect.innerHTML = '';
-      toAcctSelect.innerHTML = '';
-
-      state.accounts.forEach(acc => {
-        const opt = `<option value="${acc.id}">${acc.name} (${acc.currency} • ${formatMoney(acc.balance, acc.currency)})</option>`;
-        acctSelect.insertAdjacentHTML('beforeend', opt);
-        toAcctSelect.insertAdjacentHTML('beforeend', opt);
-      });
 
       if (preselectAccountId) acctSelect.value = preselectAccountId;
       if (state.accounts.length > 1) {
@@ -1553,8 +1656,11 @@
       if (currentTxType === 'transfer') {
         const toAcc = state.accounts.find(a => a.id === document.getElementById('txToAccount').value);
         if (toAcc && toAcc.currency !== acc.currency) {
-          const converted = acc.currency === 'BWP' ? amount / state.fxRate : amount * state.fxRate;
-          document.getElementById('txConvertedPreview').textContent = `Credits ${toAcc.name}: ${formatMoney(converted, toAcc.currency)} (@ ${state.fxRate})`;
+          const existing = editingTxId ? state.transactions.find(t => t.id === editingTxId) : null;
+          const keepsRate = transferKeepsOriginalRate(existing, acc, toAcc);
+          const converted = transferCredit(amount, acc, toAcc, existing);
+          document.getElementById('txConvertedPreview').textContent =
+            `Credits ${toAcc.name}: ${formatMoney(converted, toAcc.currency)} (${keepsRate ? 'original rate kept' : '@ ' + state.fxRate})`;
           return;
         }
       }
@@ -1565,6 +1671,7 @@
     }
 
     function submitTransaction(e) {
+      if (editingTxId) return submitTxEdit(e);
       e.preventDefault();
       const amount = parseFloat(document.getElementById('txAmount').value);
       if (!amount || amount <= 0) return showToast('Enter a valid amount', true);
@@ -1635,6 +1742,153 @@
       closeModal('txModal');
       renderAll();
       showToast(currentTxType === 'recoup' ? 'Logged. Added to "To Be Recouped"' : 'Transaction logged');
+    }
+
+    // ==================== EDIT A LOGGED TRANSACTION ====================
+    // What a transaction did to the account balances. dir = +1 to apply it, -1 to take it back out.
+    // Rows brought in from a CSV (noBalance) never changed a balance, so they have no effect either way.
+    function applyTxEffect(tx, dir) {
+      if (tx.noBalance) return;
+      const acc = state.accounts.find(a => a.id === tx.accountId);
+      if (!acc) return;
+      if (tx.type === 'income') {
+        acc.balance += dir * tx.amount;
+      } else if (tx.type === 'expense' || tx.type === 'recoup') {
+        acc.balance -= dir * tx.amount;
+      } else if (tx.type === 'transfer') {
+        acc.balance -= dir * tx.amount;
+        const toAcc = state.accounts.find(a => a.id === tx.toAccountId);
+        if (toAcc) toAcc.balance += dir * tx.creditAmount;
+      }
+    }
+
+    // A transfer that already converted currencies keeps its original rate when only the amount is edited.
+    function transferKeepsOriginalRate(existing, fromAcc, toAcc) {
+      return !!(existing && existing.type === 'transfer'
+        && existing.currency === fromAcc.currency && existing.toCurrency === toAcc.currency
+        && fromAcc.currency !== toAcc.currency
+        && existing.amount > 0 && existing.creditAmount > 0);
+    }
+
+    function transferCredit(amount, fromAcc, toAcc, existing) {
+      if (fromAcc.currency === toAcc.currency) return amount;
+      if (transferKeepsOriginalRate(existing, fromAcc, toAcc)) return amount * (existing.creditAmount / existing.amount);
+      return fromAcc.currency === 'BWP' ? amount / state.fxRate : amount * state.fxRate;
+    }
+
+    function openEditTx(id) {
+      const tx = state.transactions.find(t => t.id === id);
+      if (!tx) return;
+      editingTxId = id;
+      currentTxType = tx.type;
+
+      // Make sure the saved category / subcategory can be selected even if it is no longer in the lists.
+      if (tx.type !== 'transfer') {
+        if (!state.categories[tx.type]) state.categories[tx.type] = {};
+        const bucket = state.categories[tx.type];
+        if (tx.category && !Array.isArray(bucket[tx.category])) bucket[tx.category] = [];
+        if (tx.category && tx.subcategory && !bucket[tx.category].includes(tx.subcategory)) bucket[tx.category].push(tx.subcategory);
+      }
+
+      setTxModalMode(tx);
+      fillTxAccountSelects();
+      const acctSelect = document.getElementById('txAccount');
+      const toAcctSelect = document.getElementById('txToAccount');
+      if (state.accounts.some(a => a.id === tx.accountId)) acctSelect.value = tx.accountId;
+      if (tx.type === 'transfer' && state.accounts.some(a => a.id === tx.toAccountId)) toAcctSelect.value = tx.toAccountId;
+
+      setTxType(tx.type); // shows the right sections and fills the category lists
+
+      // The amount box only accepts 2 decimals; amounts that came from currency conversion can have more.
+      document.getElementById('txAmount').value = Number(tx.amount.toFixed(2));
+      document.getElementById('txNote').value = tx.note || '';
+      document.getElementById('txDate').value = tx.date;
+      document.getElementById('customSubInput').value = '';
+      document.getElementById('txRecoupFrom').value = tx.type === 'recoup' ? (tx.recoupFrom || '') : '';
+      if (tx.type !== 'transfer') {
+        document.getElementById('txCategory').value = tx.category;
+        populateSubcategories();
+        document.getElementById('txSubcategory').value = tx.subcategory;
+      }
+
+      onTxAccountChange();
+      document.getElementById('txModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('txAmount').focus(), 100);
+    }
+
+    function submitTxEdit(e) {
+      e.preventDefault();
+      const tx = state.transactions.find(t => t.id === editingTxId);
+      if (!tx) {
+        editingTxId = null;
+        closeModal('txModal');
+        return showToast('That entry no longer exists', true);
+      }
+
+      const typed = parseFloat(document.getElementById('txAmount').value);
+      if (!typed || typed <= 0) return showToast('Enter a valid amount', true);
+      // If the amount box still shows the original (rounded) value, keep the exact stored amount.
+      const amount = Math.abs(typed - Number(tx.amount.toFixed(2))) < 1e-9 ? tx.amount : typed;
+
+      const acc = state.accounts.find(a => a.id === document.getElementById('txAccount').value);
+      if (!acc) return showToast('Pick an account', true);
+      const date = document.getElementById('txDate').value;
+      if (!date) return showToast('Pick a date', true);
+      const note = document.getElementById('txNote').value.trim();
+
+      let toAcc = null;
+      let creditAmount = null;
+      if (tx.type === 'transfer') {
+        toAcc = state.accounts.find(a => a.id === document.getElementById('txToAccount').value);
+        if (!toAcc) return showToast('Pick a destination account', true);
+        if (toAcc.id === acc.id) return showToast('Choose a different destination account', true);
+        creditAmount = transferCredit(amount, acc, toAcc, tx);
+      }
+
+      if (tx.type === 'recoup') {
+        const paidSoFar = tx.recouped || 0;
+        if (amount < paidSoFar - 0.005) {
+          return showToast(`${formatMoney(paidSoFar, tx.currency)} is already paid back, so the amount can't be lower`, true);
+        }
+        if (paidSoFar > 0 && acc.currency !== tx.currency) {
+          return showToast(`It was partly paid back in ${tx.currency}, so keep a ${tx.currency} account`, true);
+        }
+      }
+
+      // Take the old effect out of the balances, change the entry, then put the new effect in.
+      const oldDate = tx.date;
+      applyTxEffect(tx, -1);
+
+      tx.amount = amount;
+      tx.currency = acc.currency;
+      tx.accountId = acc.id;
+      tx.date = date;
+      tx.note = note;
+
+      if (tx.type === 'transfer') {
+        tx.toAccountId = toAcc.id;
+        tx.toCurrency = toAcc.currency;
+        tx.creditAmount = creditAmount;
+        tx.subcategory = `${acc.name} → ${toAcc.name}`;
+      } else {
+        tx.category = document.getElementById('txCategory').value;
+        tx.subcategory = document.getElementById('txSubcategory').value;
+      }
+      if (tx.type === 'recoup') {
+        tx.recoupFrom = document.getElementById('txRecoupFrom').value.trim() || 'Family';
+      }
+      tx.editedAt = new Date().toISOString();
+
+      applyTxEffect(tx, +1);
+
+      // Keep the list newest-first if the date moved (Array.sort is stable, so same-day order is kept).
+      if (date !== oldDate) state.transactions.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+
+      saveState();
+      closeModal('txModal');
+      editingTxId = null;
+      renderAll();
+      showToast('Changes saved. Balances updated');
     }
 
     // ==================== CHARTS (CHART.JS) ====================
@@ -2353,6 +2607,7 @@
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="text-xs font-semibold text-white truncate">${esc(tx.subcategory || tx.category)}</span>
                 <span class="px-1.5 py-0.5 rounded bg-elevated text-[10px] font-mono text-muted">${esc(tx.category)}</span>
+                ${tx.editedAt ? '<span class="text-[10px] font-mono text-muted italic">edited</span>' : ''}
                 ${recoupBadge}
               </div>
               <div class="text-[11px] text-muted mt-0.5 truncate">
@@ -2369,7 +2624,12 @@
                   : ''}
                 ${recoupActions ? `<div class="flex items-center justify-end gap-2 mt-0.5">${recoupActions}</div>` : ''}
               </div>
-              <button onclick="deleteTransaction('${tx.id}')" class="text-muted hover:text-loss text-xs p-1" title="Delete">✕</button>
+              <div class="flex items-center">
+                <button onclick="openEditTx('${tx.id}')" class="text-muted hover:text-white p-2" title="Edit" aria-label="Edit">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                </button>
+                <button onclick="deleteTransaction('${tx.id}')" class="text-muted hover:text-loss text-xs p-2" title="Delete" aria-label="Delete">✕</button>
+              </div>
             </div>
           </div>
         `);
@@ -2386,19 +2646,8 @@
       if (idx === -1) return;
       const tx = state.transactions[idx];
 
-      // Revert account balance.
-      // Rows brought in from a CSV (noBalance) never changed a balance, so there is nothing to revert.
-      const acc = state.accounts.find(a => a.id === tx.accountId);
-      if (acc && !tx.noBalance) {
-        if (tx.type === 'expense') acc.balance += tx.amount;
-        if (tx.type === 'income') acc.balance -= tx.amount;
-        if (tx.type === 'recoup') acc.balance += tx.amount;
-        if (tx.type === 'transfer') {
-          acc.balance += tx.amount;
-          const toAcc = state.accounts.find(a => a.id === tx.toAccountId);
-          if (toAcc) toAcc.balance -= tx.creditAmount;
-        }
-      }
+      // Take the entry's effect back out of the balances (CSV-imported rows never had one).
+      applyTxEffect(tx, -1);
 
       // A recoup that was already (partly) paid back also credited money: take that back out too.
       if (tx.type === 'recoup' && Array.isArray(tx.recoupLog)) {
